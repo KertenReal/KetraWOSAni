@@ -4,8 +4,8 @@ set -euo pipefail
 # ==============================================================================
 # KetraWOS 1 — Tüm 3 Videoyu Üreten Birleşik HyperFrames Betiği (240x240, 60fps)
 # Çıktılar:
-#   1) ketrawos-logo-morph-240x240.mp4     ( 9.00s — Kristal <-> Saat Döngüsü)
-#   2) ketrawos-dualboot-ketra-240x240.mp4 ( 9.90s — Dual Boot + Kristal -> 1. Animasyon)
+#   1) ketrawos-logo-morph-240x240.mp4     ( 8.25s — Kristal <-> Saat Döngüsü)
+#   2) ketrawos-dualboot-ketra-240x240.mp4 ( 9.15s — Dual Boot + Kristal -> 1. Animasyon)
 #   3) ketrawos-dualboot-tcl-240x240.mp4   ( 1.70s — Dual Boot: Kısa TCL)
 # ==============================================================================
 
@@ -118,14 +118,14 @@ ok "GSAP ve Lexend fontu güvenle doğrulandı."
 # 4. Tüm 3 Kompozisyon Dosyasını Oluşturma
 log "4/6 — 3 video projesi oluşturuluyor..."
 
-# --- PROJE 1: Logo Dönüşüm Döngüsü (9.0s) ---
+# --- PROJE 1: Logo Dönüşüm Döngüsü (8.25s) ---
 cat <<'EOF' > "$MORPH_DIR/index.html"
 <!doctype html>
 <html lang="tr">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=240, height=240" />
-  <title>KetraWOS 1 — Logo Morph Loop 9.0s (240x240)</title>
+  <title>KetraWOS 1 — Logo Morph Loop 8.25s (240x240)</title>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
   <style>
     @font-face {
@@ -138,140 +138,141 @@ cat <<'EOF' > "$MORPH_DIR/index.html"
     html, body { margin: 0; padding: 0; width: 240px; height: 240px; overflow: hidden; background: #000000; }
     #root { position: relative; width: 100%; height: 100%; overflow: hidden; background: #000000; font-family: "Lexend", sans-serif; }
     .clip { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
-    #morph-stage { position: relative; width: 240px; height: 240px; }
-    #brand-row { position: absolute; top: 201px; left: 0; width: 240px; height: 20px; display: flex; align-items: center; justify-content: center; gap: 5px; pointer-events: none; z-index: 1; }
-    #logo-svg { position: absolute; inset: 0; width: 240px; height: 240px; pointer-events: none; z-index: 2; }
-    #ketra-word { display: inline-block; font-family: "Lexend", sans-serif; font-weight: 700; font-size: 13px; line-height: 1; letter-spacing: -0.01em; color: #ffffff; opacity: 0; }
-    #ver-badge { display: inline-block; width: 10px; font-family: "Lexend", sans-serif; font-weight: 700; font-size: 13px; line-height: 1; text-align: center; color: #ffffff; opacity: 0; }
+    #morph-stage { position: relative; width: 240px; height: 240px; perspective: 100px; perspective-origin: 50% 47.5%; }
+    #brand-row {
+      position: absolute; left: 50%; top: 0; width: 73.92px; height: 15.12px;
+      margin-left: -36.96px; margin-top: -7.56px;
+      display: flex; align-items: center; justify-content: center; gap: 4.2px;
+      pointer-events: none; transform-origin: 50% 50%; backface-visibility: visible;
+      white-space: nowrap; opacity: 0; z-index: 1;
+    }
+    #logo-wrap { position: absolute; inset: 0; width: 240px; height: 240px; pointer-events: none; z-index: 2; }
+    #logo-svg { position: absolute; inset: 0; width: 240px; height: 240px; pointer-events: none; }
+    #ketra-word { display: inline-block; font-family: "Lexend", sans-serif; font-weight: 700; font-size: 10.92px; line-height: 1; letter-spacing: -0.01em; color: #ffffff; }
+    #ver-badge { display: inline-block; width: 8.4px; font-family: "Lexend", sans-serif; font-weight: 700; font-size: 10.92px; line-height: 1; text-align: center; color: #ffffff; }
   </style>
 </head>
 <body>
-  <div id="root" data-composition-id="ketrawos-logo-morph" data-start="0" data-duration="9.0" data-width="240" data-height="240">
-    <section id="morph-clip" class="clip" data-start="0" data-duration="9.0" data-track-index="1">
+  <div id="root" data-composition-id="ketrawos-logo-morph" data-start="0" data-duration="8.25" data-width="240" data-height="240">
+    <section id="morph-clip" class="clip" data-start="0" data-duration="8.25" data-track-index="1">
       <div id="morph-stage">
         <div id="brand-row">
           <span id="ketra-word">KetraWOS</span>
           <span id="ver-badge">1</span>
         </div>
 
-        <svg id="logo-svg" viewBox="0 0 240 240" width="240" height="240">
-          <defs>
-            <linearGradient id="trail-grad-top" gradientUnits="userSpaceOnUse" x1="120.00" y1="35.50" x2="58.14" y2="65.67">
-              <stop offset="0%" stop-color="#FF0055" stop-opacity="1" />
-              <stop offset="55%" stop-color="#FF0055" stop-opacity="0.34" />
-              <stop offset="100%" stop-color="#FF0055" stop-opacity="0" />
-            </linearGradient>
-            <linearGradient id="trail-grad-rb" gradientUnits="userSpaceOnUse" x1="179.32" y1="148.25" x2="188.12" y2="106.84">
-              <stop offset="0%" stop-color="#82E9FF" stop-opacity="1" />
-              <stop offset="55%" stop-color="#82E9FF" stop-opacity="0.34" />
-              <stop offset="100%" stop-color="#82E9FF" stop-opacity="0" />
-            </linearGradient>
-            <linearGradient id="trail-grad-lb" gradientUnits="userSpaceOnUse" x1="74.53" y1="140.25" x2="89.14" y2="156.47">
-              <stop offset="0%" stop-color="#DD9500" stop-opacity="1" />
-              <stop offset="55%" stop-color="#DD9500" stop-opacity="0.34" />
-              <stop offset="100%" stop-color="#DD9500" stop-opacity="0" />
-            </linearGradient>
-            <radialGradient id="center-orb-glow" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stop-color="#FF2424" stop-opacity="0.48" />
-              <stop offset="58%" stop-color="#E00000" stop-opacity="0.18" />
-              <stop offset="100%" stop-color="#E00000" stop-opacity="0" />
-            </radialGradient>
-            <radialGradient id="center-sheen-grad" cx="36%" cy="32%" r="65%">
-              <stop offset="0%" stop-color="#FF6666" stop-opacity="0.42" />
-              <stop offset="55%" stop-color="#E00000" stop-opacity="0.08" />
-              <stop offset="100%" stop-color="#950000" stop-opacity="0" />
-            </radialGradient>
-          </defs>
-          <g id="hand-lb-group">
-            <path id="lb-trail-glow" d="M 74.53,140.25 A 52.5,52.5 0 0,0 89.14,156.47" fill="none" stroke="url(#trail-grad-lb)" stroke-width="5.2" stroke-linecap="round" stroke-dasharray="21.99 21.99" stroke-dashoffset="21.99" />
-            <path id="lb-trail" d="M 74.53,140.25 A 52.5,52.5 0 0,0 89.14,156.47" fill="none" stroke="url(#trail-grad-lb)" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="21.99 21.99" stroke-dashoffset="21.99" />
-            <path id="lb-dark" d="M 125.8,136.1 L 75.5,165.1 L 45.5,157.0 L 53.5,127.0 L 103.8,98.0 Z" fill="#8A5A00" />
-            <path id="lb-light" d="M 117.6,133.8 L 75.2,158.3 L 50.7,154.0 L 59.1,130.7 L 101.6,106.2 Z" fill="#DD9500" />
-          </g>
-          <g id="hand-rb-group">
-            <path id="rb-trail-glow" d="M 179.32,148.25 A 68.5,68.5 0 0,0 188.12,106.84" fill="none" stroke="url(#trail-grad-rb)" stroke-width="6.0" stroke-linecap="round" stroke-dasharray="43.04 43.04" stroke-dashoffset="43.04" />
-            <path id="rb-trail" d="M 179.32,148.25 A 68.5,68.5 0 0,0 188.12,106.84" fill="none" stroke="url(#trail-grad-rb)" stroke-width="2.9" stroke-linecap="round" stroke-dasharray="43.04 43.04" stroke-dashoffset="43.04" />
-            <path id="rb-dark" d="M 136.2,98.0 L 186.4,127.0 L 194.5,157.0 L 164.4,165.1 L 114.2,136.1 Z" fill="#008CAA" />
-            <path id="rb-light" d="M 138.4,106.2 L 180.8,130.7 L 189.3,154.0 L 164.8,158.3 L 122.4,133.8 Z" fill="#82E9FF" />
-          </g>
-          <g id="hand-top-group">
-            <path id="top-trail-glow" d="M 120.00,35.50 A 78.5,78.5 0 0,0 58.14,65.67" fill="none" stroke="url(#trail-grad-top)" stroke-width="6.8" stroke-linecap="round" stroke-dasharray="71.24 71.24" stroke-dashoffset="71.24" />
-            <path id="top-trail" d="M 120.00,35.50 A 78.5,78.5 0 0,0 58.14,65.67" fill="none" stroke="url(#trail-grad-top)" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="71.24 71.24" stroke-dashoffset="71.24" />
-            <path id="top-dark" d="M 98.0,100.0 L 98.0,60.0 L 120.0,38.0 L 142.0,60.0 L 142.0,100.0 Z" fill="#8C0020" />
-            <path id="top-light" d="M 104.0,94.0 L 104.0,63.0 L 120.0,44.0 L 136.0,63.0 L 136.0,94.0 Z" fill="#FF0055" />
-          </g>
-          <circle id="center-glow" cx="120.0" cy="114.0" r="38.0" fill="url(#center-orb-glow)" opacity="0" />
-          <circle id="center-dot-outer" cx="120.0" cy="114.0" r="34.6" fill="#950000" />
-          <circle id="center-dot-inner" cx="120.0" cy="114.0" r="28.4" fill="#E00000" />
-          <circle id="center-sheen" cx="120.0" cy="114.0" r="28.4" fill="url(#center-sheen-grad)" opacity="0" />
-          <g id="center-pivot" opacity="0">
-            <circle cx="120.0" cy="114.0" r="3.5" fill="#950000" />
-            <circle cx="120.0" cy="114.0" r="1.7" fill="#FF5252" />
-          </g>
-        </svg>
+        <div id="logo-wrap">
+          <svg id="logo-svg" viewBox="0 0 240 240" width="240" height="240">
+            <g id="hand-lb-group">
+              <path id="lb-dark" d="M 125.8,136.1 L 75.5,165.1 L 45.5,157.0 L 53.5,127.0 L 103.8,98.0 Z" fill="#8A5A00" />
+              <path id="lb-light" d="M 117.6,133.8 L 75.2,158.3 L 50.7,154.0 L 59.1,130.7 L 101.6,106.2 Z" fill="#DD9500" />
+            </g>
+            <g id="hand-rb-group">
+              <path id="rb-dark" d="M 136.2,98.0 L 186.4,127.0 L 194.5,157.0 L 164.4,165.1 L 114.2,136.1 Z" fill="#008CAA" />
+              <path id="rb-light" d="M 138.4,106.2 L 180.8,130.7 L 189.3,154.0 L 164.8,158.3 L 122.4,133.8 Z" fill="#82E9FF" />
+            </g>
+            <g id="hand-top-group">
+              <path id="top-dark" d="M 98.0,100.0 L 98.0,60.0 L 120.0,38.0 L 142.0,60.0 L 142.0,100.0 Z" fill="#8C0020" />
+              <path id="top-light" d="M 104.0,94.0 L 104.0,63.0 L 120.0,44.0 L 136.0,63.0 L 136.0,94.0 Z" fill="#FF0055" />
+            </g>
+            <circle id="center-dot-outer" cx="120.0" cy="114.0" r="34.6" fill="#950000" />
+            <circle id="center-dot-inner" cx="120.0" cy="114.0" r="28.4" fill="#E00000" />
+          </svg>
+        </div>
       </div>
     </section>
   </div>
   <script>
     const SHAPES = {
       topDarkOrig:  "M 98.0,100.0 L 98.0,60.0 L 120.0,38.0 L 142.0,60.0 L 142.0,100.0 Z",
-      topDarkHand:  "M 117.0,104.0 L 117.0,32.0 L 120.0,32.0 L 123.0,32.0 L 123.0,104.0 Z",
+      topDarkHand:  "M 115.50,102.00 L 115.50,32.50 L 120.00,28.00 L 124.50,32.50 L 124.50,102.00 Z",
       topLightOrig: "M 104.0,94.0 L 104.0,63.0 L 120.0,44.0 L 136.0,63.0 L 136.0,94.0 Z",
-      topLightHand: "M 118.3,104.0 L 118.3,34.2 L 120.0,34.2 L 121.7,34.2 L 121.7,104.0 Z",
+      topLightHand: "M 117.05,100.00 L 117.05,33.14 L 120.00,30.19 L 122.95,33.14 L 122.95,100.00 Z",
       lbDarkOrig:   "M 125.8,136.1 L 75.5,165.1 L 45.5,157.0 L 53.5,127.0 L 103.8,98.0 Z",
-      lbDarkHand:   "M 112.8,121.6 L 73.0,144.6 L 71.5,142.0 L 70.0,139.4 L 109.8,116.4 Z",
+      lbDarkHand:   "M 111.96,124.07 L 72.73,146.72 L 66.31,145.00 L 68.03,138.58 L 107.26,115.93 Z",
       lbLightOrig:  "M 117.6,133.8 L 75.2,158.3 L 50.7,154.0 L 59.1,130.7 L 101.6,106.2 Z",
-      lbLightHand:  "M 112.2,120.5 L 74.3,142.4 L 73.4,140.9 L 72.6,139.4 L 110.5,117.5 Z",
+      lbLightHand:  "M 109.45,123.73 L 72.51,145.06 L 68.20,143.90 L 69.36,139.60 L 106.30,118.27 Z",
       rbDarkOrig:   "M 136.2,98.0 L 186.4,127.0 L 194.5,157.0 L 164.4,165.1 L 114.2,136.1 Z",
-      rbDarkHand:   "M 130.2,116.4 L 183.9,147.4 L 182.4,150.0 L 180.9,152.6 L 127.2,121.6 Z",
+      rbDarkHand:   "M 132.69,116.02 L 182.40,144.72 L 184.09,151.00 L 177.80,152.68 L 128.09,123.98 Z",
       rbLightOrig:  "M 138.4,106.2 L 180.8,130.7 L 189.3,154.0 L 164.8,158.3 L 122.4,133.8 Z",
-      rbLightHand:  "M 129.5,117.5 L 181.3,147.4 L 180.4,148.9 L 179.6,150.4 L 127.8,120.5 Z"
+      rbLightHand:  "M 133.65,118.36 L 181.07,145.74 L 182.19,149.90 L 178.02,151.02 L 130.60,123.64 Z"
     };
 
-    gsap.set("#ketra-word", { x: 7.5, y: -97, scale: 0.5, opacity: 0 });
-    gsap.set("#ver-badge",  { scale: 0.55, x: -4, opacity: 0 });
-    gsap.set(["#top-trail", "#top-trail-glow", "#rb-trail", "#rb-trail-glow", "#lb-trail", "#lb-trail-glow"], { opacity: 0 });
-    gsap.set(["#center-glow", "#center-sheen"], { opacity: 0 });
-    gsap.set("#center-pivot", { scale: 0.25, svgOrigin: "120 114", opacity: 0 });
+    const TEXT_WAYPOINTS = [
+      [0.00, 114.0, -38.0, -92.0],
+      [0.25, 152.0, -28.0, -56.0],
+      [0.50, 178.0, -10.0, -28.0],
+      [0.75, 192.0,  +7.0, -10.0],
+      [1.00, 195.5, +16.0,   0.0]
+    ];
 
-    const tl = gsap.timeline({ paused: true });
+    function evalCatmullRom(u) {
+      const clamped = Math.max(0, Math.min(1, u));
+      for (let i = 0; i < TEXT_WAYPOINTS.length - 1; i++) {
+        const w1 = TEXT_WAYPOINTS[i];
+        const w2 = TEXT_WAYPOINTS[i + 1];
+        if (clamped <= w2[0] || i === TEXT_WAYPOINTS.length - 2) {
+          const span = w2[0] - w1[0];
+          const t = span > 0 ? (clamped - w1[0]) / span : 0;
+          const w0 = TEXT_WAYPOINTS[Math.max(0, i - 1)];
+          const w3 = TEXT_WAYPOINTS[Math.min(TEXT_WAYPOINTS.length - 1, i + 2)];
+          const t2 = t * t;
+          const t3 = t2 * t;
+          const out = [0, 0, 0];
+          for (let k = 1; k <= 3; k++) {
+            const p0 = w0[k], p1 = w1[k], p2 = w2[k], p3 = w3[k];
+            out[k - 1] = 0.5 * (
+              (2 * p1) +
+              (-p0 + p2) * t +
+              (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 +
+              (-p0 + 3 * p1 - 3 * p2 + p3) * t3
+            );
+          }
+          return out;
+        }
+      }
+      return [195.5, 16, 0];
+    }
 
-    // 0.00s -> 2.10s: Kristal -> Saat ibreleri dönüşümü (%40 daha uzun ve daha yumuşak)
-    const MORPH_IN = 2.10;
+    const brandRow = document.getElementById("brand-row");
+    const textAnim = { uIn: 0, uOut: 0 };
+
+    function updateText3D() {
+      const u = Math.max(0, Math.min(1, textAnim.uIn - textAnim.uOut));
+      const [yc, zc, rx] = evalCatmullRom(u);
+      const op = Math.max(0, Math.min(1, (u - 0.10) / 0.16));
+
+      brandRow.style.transform =
+        `translate3d(0px, ${yc.toFixed(2)}px, ${zc.toFixed(2)}px) rotateX(${rx.toFixed(2)}deg)`;
+      brandRow.style.opacity = op.toFixed(3);
+      brandRow.style.zIndex = zc < 0 ? "1" : "3";
+    }
+
+    updateText3D();
+
+    const tl = gsap.timeline({ paused: true, onUpdate: updateText3D });
+
+    const MORPH_IN = 2.73;
     tl.fromTo("#top-dark",  { attr: { d: SHAPES.topDarkOrig } },  { attr: { d: SHAPES.topDarkHand },  duration: MORPH_IN, ease: "sine.inOut" }, 0);
     tl.fromTo("#top-light", { attr: { d: SHAPES.topLightOrig } }, { attr: { d: SHAPES.topLightHand }, duration: MORPH_IN, ease: "sine.inOut" }, 0);
     tl.fromTo("#lb-dark",   { attr: { d: SHAPES.lbDarkOrig } },   { attr: { d: SHAPES.lbDarkHand },   duration: MORPH_IN, ease: "sine.inOut" }, 0);
     tl.fromTo("#lb-light",  { attr: { d: SHAPES.lbLightOrig } },  { attr: { d: SHAPES.lbLightHand },  duration: MORPH_IN, ease: "sine.inOut" }, 0);
     tl.fromTo("#rb-dark",   { attr: { d: SHAPES.rbDarkOrig } },   { attr: { d: SHAPES.rbDarkHand },   duration: MORPH_IN, ease: "sine.inOut" }, 0);
     tl.fromTo("#rb-light",  { attr: { d: SHAPES.rbLightOrig } },  { attr: { d: SHAPES.rbLightHand },  duration: MORPH_IN, ease: "sine.inOut" }, 0);
-    tl.fromTo("#center-dot-outer", { attr: { r: 34.6 } }, { attr: { r: 21.5 }, duration: MORPH_IN, ease: "sine.inOut" }, 0);
-    tl.fromTo("#center-dot-inner", { attr: { r: 28.4 } }, { attr: { r: 17.5 }, duration: MORPH_IN, ease: "sine.inOut" }, 0);
-    tl.fromTo("#center-sheen",     { attr: { r: 28.4 } }, { attr: { r: 17.5 }, duration: MORPH_IN, ease: "sine.inOut" }, 0);
-    tl.fromTo("#center-glow",      { attr: { r: 38.0 } }, { attr: { r: 33.0 }, duration: MORPH_IN, ease: "sine.inOut" }, 0);
+    tl.fromTo("#center-dot-outer", { attr: { r: 34.6 } }, { attr: { r: 19.35 }, duration: MORPH_IN, ease: "sine.inOut" }, 0);
+    tl.fromTo("#center-dot-inner", { attr: { r: 28.4 } }, { attr: { r: 15.75 }, duration: MORPH_IN, ease: "sine.inOut" }, 0);
 
-    // Merkez orb derinlik vurgusu ve saat göbek pimi saat modunda zarifçe belirir
-    tl.to("#center-sheen", { opacity: 0.85, duration: 1.50, ease: "sine.inOut" }, 0.50);
-    tl.to("#center-glow",  { opacity: 0.85, duration: 1.55, ease: "sine.inOut" }, 0.50);
-    tl.to("#center-pivot", { scale: 1, opacity: 0.92, duration: 0.36, ease: "back.out(1.6)" }, 1.82);
+    tl.fromTo(textAnim, { uIn: 0 }, { uIn: 1, duration: 2.15, ease: "power1.inOut" }, 0.80);
 
-    // 0.75s -> 2.10s: KetraWOS yazısı kırmızı dairenin altından sıyrılırken akıcı şekilde görünür olur
-    tl.to("#ketra-word", { x: 0, y: 0, scale: 1, duration: 1.35, ease: "sine.inOut" }, 0.75);
-    tl.to("#ketra-word", { opacity: 1, duration: 0.80, ease: "sine.out" }, 1.25);
-
-    // 2.00s -> 2.30s: İbreler kilitlenirken "1" rozeti zarifçe yerine oturur
-    tl.to("#ver-badge", { opacity: 1, scale: 1, x: 0, duration: 0.30, ease: "back.out(1.6)" }, 2.00);
-
-    // 0.56s -> 7.76s: Uzunluğa göre Saniye (4 tur) > Yelkovan (2 tur) > Akrep (1 tur)
-    // Başlangıç gecikmesi (0.40s -> 0.56s) ve hızlanma süresi (1.50s -> 2.10s) %40 uzatıldı; power2.in ile C2 yumuşak kalkış
-    const SPIN_START = 0.56;
-    const T1 = 2.10, T2 = 2.20, T3 = 2.90;
+    const SPIN_START = 0.73;
+    const T1 = 3.33, T2 = 1.12, T3 = 2.80;
     const K_IN = 3.0;
     const K_OUT = 3.0;
     const DENOM = T1 / K_IN + T2 + T3 / K_OUT;
     const HANDS = [
-      { id: "#hand-lb-group",  trails: ["#lb-trail-glow",  "#lb-trail"],  total:  360, len: 21.99, ops: [0.10, 0.34] },
-      { id: "#hand-rb-group",  trails: ["#rb-trail-glow",  "#rb-trail"],  total:  720, len: 43.04, ops: [0.13, 0.44] },
-      { id: "#hand-top-group", trails: ["#top-trail-glow", "#top-trail"], total: 1440, len: 71.24, ops: [0.16, 0.54] }
+      { id: "#hand-lb-group",  total:  360 },
+      { id: "#hand-rb-group",  total:  720 },
+      { id: "#hand-top-group", total: 1440 }
     ];
     for (const h of HANDS) {
       const a1 = h.total * (T1 / K_IN) / DENOM;
@@ -279,24 +280,13 @@ cat <<'EOF' > "$MORPH_DIR/index.html"
       tl.to(h.id, { rotation: a1,      svgOrigin: "120 114", duration: T1, ease: "power2.in" },  SPIN_START);
       tl.to(h.id, { rotation: a2,      svgOrigin: "120 114", duration: T2, ease: "none" },       SPIN_START + T1);
       tl.to(h.id, { rotation: h.total, svgOrigin: "120 114", duration: T3, ease: "power2.out" }, SPIN_START + T1 + T2);
-
-      // İbre arkası çift katmanlı yay izi: ibre formunu aldıktan sonra açılır, yavaşlarken uca çekilip söner
-      h.trails.forEach((trSel, idx) => {
-        tl.to(trSel, { attr: { "stroke-dashoffset": 0 },     duration: 1.20, ease: "sine.inOut" }, 1.85);
-        tl.to(trSel, { opacity: h.ops[idx],                  duration: 1.00, ease: "power1.out" }, 1.85);
-        tl.to(trSel, { attr: { "stroke-dashoffset": h.len }, duration: 2.04, ease: "power2.out" }, 4.86);
-        tl.to(trSel, { opacity: 0,                           duration: 1.80, ease: "sine.in" },    5.05);
-      });
     }
 
-    // 6.78s -> 8.85s: Yazı ve saat göbek pimi kapanır, ibreler kristale geri açılır
-    tl.to("#ver-badge",    { opacity: 0, scale: 0.55, x: -4, duration: 0.28, ease: "power2.in" }, 6.78);
-    tl.to("#center-pivot", { scale: 0.25, opacity: 0, duration: 0.32, ease: "power2.in" }, 6.82);
-    tl.to("#ketra-word",   { x: 7.5, y: -97, scale: 0.5, duration: 1.40, ease: "sine.inOut" }, 6.95);
-    tl.to("#ketra-word",   { opacity: 0, duration: 1.00, ease: "sine.in" }, 6.95);
+    const revShapeStart = SPIN_START + T1 + T2; // 5.18s
+    const MORPH_OUT = 2.90;
 
-    const revShapeStart = 6.95;
-    const MORPH_OUT = 1.90;
+    tl.fromTo(textAnim, { uOut: 0 }, { uOut: 1, duration: 2.05, ease: "power1.inOut" }, revShapeStart);
+
     tl.to("#top-dark",  { attr: { d: SHAPES.topDarkOrig },  duration: MORPH_OUT, ease: "sine.inOut" }, revShapeStart);
     tl.to("#top-light", { attr: { d: SHAPES.topLightOrig }, duration: MORPH_OUT, ease: "sine.inOut" }, revShapeStart);
     tl.to("#lb-dark",   { attr: { d: SHAPES.lbDarkOrig },   duration: MORPH_OUT, ease: "sine.inOut" }, revShapeStart);
@@ -305,11 +295,7 @@ cat <<'EOF' > "$MORPH_DIR/index.html"
     tl.to("#rb-light",  { attr: { d: SHAPES.rbLightOrig },  duration: MORPH_OUT, ease: "sine.inOut" }, revShapeStart);
     tl.to("#center-dot-outer", { attr: { r: 34.6 }, duration: MORPH_OUT, ease: "sine.inOut" }, revShapeStart);
     tl.to("#center-dot-inner", { attr: { r: 28.4 }, duration: MORPH_OUT, ease: "sine.inOut" }, revShapeStart);
-    tl.to("#center-sheen",     { attr: { r: 28.4 }, duration: MORPH_OUT, ease: "sine.inOut" }, revShapeStart);
-    tl.to("#center-glow",      { attr: { r: 38.0 }, duration: MORPH_OUT, ease: "sine.inOut" }, revShapeStart);
-    tl.to("#center-sheen",     { opacity: 0, duration: 1.45, ease: "sine.inOut" }, revShapeStart);
-    tl.to("#center-glow",      { opacity: 0, duration: 1.55, ease: "sine.inOut" }, revShapeStart);
-    tl.to({}, { duration: 0.15 }, 8.85);
+    tl.to({}, { duration: 0.17 }, revShapeStart + MORPH_OUT);
 
     window.__timelines = window.__timelines || {};
     window.__timelines["ketrawos-logo-morph"] = tl;
@@ -318,14 +304,14 @@ cat <<'EOF' > "$MORPH_DIR/index.html"
 </html>
 EOF
 
-# --- PROJE 2: Dual Boot -> Kristal Logo Gelişi + 1. Animasyonun Aynısı (9.90s) ---
+# --- PROJE 2: Dual Boot -> Kristal Logo Gelişi + 1. Animasyonun Aynısı (9.15s) ---
 cat <<'EOF' > "$KETRA_DIR/index.html"
 <!doctype html>
 <html lang="tr">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=240, height=240" />
-  <title>KetraWOS 1 — Dual Boot 9.90s (240x240)</title>
+  <title>KetraWOS 1 — Dual Boot 9.15s (240x240)</title>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
   <style>
     @font-face {
@@ -338,22 +324,28 @@ cat <<'EOF' > "$KETRA_DIR/index.html"
     html, body { margin: 0; padding: 0; width: 240px; height: 240px; overflow: hidden; background: #000000; }
     #root { position: relative; width: 100%; height: 100%; overflow: hidden; background: #000000; font-family: "Lexend", sans-serif; }
     .clip { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
-    #dualboot-stage { position: relative; width: 240px; height: 240px; }
-    #brand-row { position: absolute; top: 201px; left: 0; width: 240px; height: 20px; display: flex; align-items: center; justify-content: center; gap: 5px; pointer-events: none; z-index: 1; }
+    #dualboot-stage { position: relative; width: 240px; height: 240px; perspective: 100px; perspective-origin: 50% 47.5%; }
+    #brand-row {
+      position: absolute; left: 50%; top: 0; width: 73.92px; height: 15.12px;
+      margin-left: -36.96px; margin-top: -7.56px;
+      display: flex; align-items: center; justify-content: center; gap: 4.2px;
+      pointer-events: none; transform-origin: 50% 50%; backface-visibility: visible;
+      white-space: nowrap; opacity: 0; z-index: 1;
+    }
     #logo-wrap { position: absolute; inset: 0; width: 240px; height: 240px; pointer-events: none; z-index: 2; }
     #logo-svg { position: absolute; inset: 0; width: 240px; height: 240px; pointer-events: none; }
-    #ketra-menu-row { position: absolute; top: 76px; left: 104px; height: 20px; display: flex; align-items: center; gap: 5px; pointer-events: none; z-index: 3; }
+    #ketra-menu-row { position: absolute; top: 76px; left: 104px; height: 20px; display: flex; align-items: center; gap: 5px; pointer-events: none; z-index: 4; }
     #ketra-menu-word { font-family: "Lexend", sans-serif; font-weight: 700; font-size: 12px; line-height: 1; color: #ffffff; }
     #ketra-menu-ver { font-family: "Lexend", sans-serif; font-weight: 700; font-size: 12px; line-height: 1; color: #ffffff; }
-    #row-tcl { position: absolute; top: 138px; left: 0; width: 240px; height: 20px; display: flex; align-items: center; justify-content: center; gap: 8px; pointer-events: none; z-index: 3; }
+    #row-tcl { position: absolute; top: 138px; left: 0; width: 240px; height: 20px; display: flex; align-items: center; justify-content: center; gap: 8px; pointer-events: none; z-index: 4; }
     #tcl-label { width: 82px; font-family: "Lexend", sans-serif; font-weight: 700; font-size: 12px; line-height: 1; color: #e5e7eb; white-space: nowrap; }
-    #ketra-word { display: inline-block; font-family: "Lexend", sans-serif; font-weight: 700; font-size: 13px; line-height: 1; letter-spacing: -0.01em; color: #ffffff; opacity: 0; }
-    #ver-badge { display: inline-block; width: 10px; font-family: "Lexend", sans-serif; font-weight: 700; font-size: 13px; line-height: 1; text-align: center; color: #ffffff; opacity: 0; }
+    #ketra-word { display: inline-block; font-family: "Lexend", sans-serif; font-weight: 700; font-size: 10.92px; line-height: 1; letter-spacing: -0.01em; color: #ffffff; }
+    #ver-badge { display: inline-block; width: 8.4px; font-family: "Lexend", sans-serif; font-weight: 700; font-size: 10.92px; line-height: 1; text-align: center; color: #ffffff; }
   </style>
 </head>
 <body>
-  <div id="root" data-composition-id="ketrawos-dualboot-ketra" data-start="0" data-duration="9.9" data-width="240" data-height="240">
-    <section id="dualboot-clip" class="clip" data-start="0" data-duration="9.9" data-track-index="1">
+  <div id="root" data-composition-id="ketrawos-dualboot-ketra" data-start="0" data-duration="9.15" data-width="240" data-height="240">
+    <section id="dualboot-clip" class="clip" data-start="0" data-duration="9.15" data-track-index="1">
       <div id="dualboot-stage">
         <div id="brand-row">
           <span id="ketra-word">KetraWOS</span>
@@ -362,59 +354,20 @@ cat <<'EOF' > "$KETRA_DIR/index.html"
 
         <div id="logo-wrap">
           <svg id="logo-svg" viewBox="0 0 240 240" width="240" height="240">
-            <defs>
-              <linearGradient id="trail-grad-top" gradientUnits="userSpaceOnUse" x1="120.00" y1="35.50" x2="58.14" y2="65.67">
-                <stop offset="0%" stop-color="#FF0055" stop-opacity="1" />
-                <stop offset="55%" stop-color="#FF0055" stop-opacity="0.34" />
-                <stop offset="100%" stop-color="#FF0055" stop-opacity="0" />
-              </linearGradient>
-              <linearGradient id="trail-grad-rb" gradientUnits="userSpaceOnUse" x1="179.32" y1="148.25" x2="188.12" y2="106.84">
-                <stop offset="0%" stop-color="#82E9FF" stop-opacity="1" />
-                <stop offset="55%" stop-color="#82E9FF" stop-opacity="0.34" />
-                <stop offset="100%" stop-color="#82E9FF" stop-opacity="0" />
-              </linearGradient>
-              <linearGradient id="trail-grad-lb" gradientUnits="userSpaceOnUse" x1="74.53" y1="140.25" x2="89.14" y2="156.47">
-                <stop offset="0%" stop-color="#DD9500" stop-opacity="1" />
-                <stop offset="55%" stop-color="#DD9500" stop-opacity="0.34" />
-                <stop offset="100%" stop-color="#DD9500" stop-opacity="0" />
-              </linearGradient>
-              <radialGradient id="center-orb-glow" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stop-color="#FF2424" stop-opacity="0.48" />
-                <stop offset="58%" stop-color="#E00000" stop-opacity="0.18" />
-                <stop offset="100%" stop-color="#E00000" stop-opacity="0" />
-              </radialGradient>
-              <radialGradient id="center-sheen-grad" cx="36%" cy="32%" r="65%">
-                <stop offset="0%" stop-color="#FF6666" stop-opacity="0.42" />
-                <stop offset="55%" stop-color="#E00000" stop-opacity="0.08" />
-                <stop offset="100%" stop-color="#950000" stop-opacity="0" />
-              </radialGradient>
-            </defs>
             <g id="hand-lb-group">
-              <path id="lb-trail-glow" d="M 74.53,140.25 A 52.5,52.5 0 0,0 89.14,156.47" fill="none" stroke="url(#trail-grad-lb)" stroke-width="5.2" stroke-linecap="round" stroke-dasharray="21.99 21.99" stroke-dashoffset="21.99" />
-              <path id="lb-trail" d="M 74.53,140.25 A 52.5,52.5 0 0,0 89.14,156.47" fill="none" stroke="url(#trail-grad-lb)" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="21.99 21.99" stroke-dashoffset="21.99" />
               <path id="lb-dark" d="M 125.8,136.1 L 75.5,165.1 L 45.5,157.0 L 53.5,127.0 L 103.8,98.0 Z" fill="#8A5A00" />
               <path id="lb-light" d="M 117.6,133.8 L 75.2,158.3 L 50.7,154.0 L 59.1,130.7 L 101.6,106.2 Z" fill="#DD9500" />
             </g>
             <g id="hand-rb-group">
-              <path id="rb-trail-glow" d="M 179.32,148.25 A 68.5,68.5 0 0,0 188.12,106.84" fill="none" stroke="url(#trail-grad-rb)" stroke-width="6.0" stroke-linecap="round" stroke-dasharray="43.04 43.04" stroke-dashoffset="43.04" />
-              <path id="rb-trail" d="M 179.32,148.25 A 68.5,68.5 0 0,0 188.12,106.84" fill="none" stroke="url(#trail-grad-rb)" stroke-width="2.9" stroke-linecap="round" stroke-dasharray="43.04 43.04" stroke-dashoffset="43.04" />
               <path id="rb-dark" d="M 136.2,98.0 L 186.4,127.0 L 194.5,157.0 L 164.4,165.1 L 114.2,136.1 Z" fill="#008CAA" />
               <path id="rb-light" d="M 138.4,106.2 L 180.8,130.7 L 189.3,154.0 L 164.8,158.3 L 122.4,133.8 Z" fill="#82E9FF" />
             </g>
             <g id="hand-top-group">
-              <path id="top-trail-glow" d="M 120.00,35.50 A 78.5,78.5 0 0,0 58.14,65.67" fill="none" stroke="url(#trail-grad-top)" stroke-width="6.8" stroke-linecap="round" stroke-dasharray="71.24 71.24" stroke-dashoffset="71.24" />
-              <path id="top-trail" d="M 120.00,35.50 A 78.5,78.5 0 0,0 58.14,65.67" fill="none" stroke="url(#trail-grad-top)" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="71.24 71.24" stroke-dashoffset="71.24" />
               <path id="top-dark" d="M 98.0,100.0 L 98.0,60.0 L 120.0,38.0 L 142.0,60.0 L 142.0,100.0 Z" fill="#8C0020" />
               <path id="top-light" d="M 104.0,94.0 L 104.0,63.0 L 120.0,44.0 L 136.0,63.0 L 136.0,94.0 Z" fill="#FF0055" />
             </g>
-            <circle id="center-glow" cx="120.0" cy="114.0" r="38.0" fill="url(#center-orb-glow)" opacity="0" />
             <circle id="center-dot-outer" cx="120.0" cy="114.0" r="34.6" fill="#950000" />
             <circle id="center-dot-inner" cx="120.0" cy="114.0" r="28.4" fill="#E00000" />
-            <circle id="center-sheen" cx="120.0" cy="114.0" r="28.4" fill="url(#center-sheen-grad)" opacity="0" />
-            <g id="center-pivot" opacity="0">
-              <circle cx="120.0" cy="114.0" r="3.5" fill="#950000" />
-              <circle cx="120.0" cy="114.0" r="1.7" fill="#FF5252" />
-            </g>
           </svg>
         </div>
 
@@ -437,37 +390,81 @@ cat <<'EOF' > "$KETRA_DIR/index.html"
   <script>
     const SHAPES = {
       topDarkOrig:  "M 98.0,100.0 L 98.0,60.0 L 120.0,38.0 L 142.0,60.0 L 142.0,100.0 Z",
-      topDarkHand:  "M 117.0,104.0 L 117.0,32.0 L 120.0,32.0 L 123.0,32.0 L 123.0,104.0 Z",
+      topDarkHand:  "M 115.50,102.00 L 115.50,32.50 L 120.00,28.00 L 124.50,32.50 L 124.50,102.00 Z",
       topLightOrig: "M 104.0,94.0 L 104.0,63.0 L 120.0,44.0 L 136.0,63.0 L 136.0,94.0 Z",
-      topLightHand: "M 118.3,104.0 L 118.3,34.2 L 120.0,34.2 L 121.7,34.2 L 121.7,104.0 Z",
+      topLightHand: "M 117.05,100.00 L 117.05,33.14 L 120.00,30.19 L 122.95,33.14 L 122.95,100.00 Z",
       lbDarkOrig:   "M 125.8,136.1 L 75.5,165.1 L 45.5,157.0 L 53.5,127.0 L 103.8,98.0 Z",
-      lbDarkHand:   "M 112.8,121.6 L 73.0,144.6 L 71.5,142.0 L 70.0,139.4 L 109.8,116.4 Z",
+      lbDarkHand:   "M 111.96,124.07 L 72.73,146.72 L 66.31,145.00 L 68.03,138.58 L 107.26,115.93 Z",
       lbLightOrig:  "M 117.6,133.8 L 75.2,158.3 L 50.7,154.0 L 59.1,130.7 L 101.6,106.2 Z",
-      lbLightHand:  "M 112.2,120.5 L 74.3,142.4 L 73.4,140.9 L 72.6,139.4 L 110.5,117.5 Z",
+      lbLightHand:  "M 109.45,123.73 L 72.51,145.06 L 68.20,143.90 L 69.36,139.60 L 106.30,118.27 Z",
       rbDarkOrig:   "M 136.2,98.0 L 186.4,127.0 L 194.5,157.0 L 164.4,165.1 L 114.2,136.1 Z",
-      rbDarkHand:   "M 130.2,116.4 L 183.9,147.4 L 182.4,150.0 L 180.9,152.6 L 127.2,121.6 Z",
+      rbDarkHand:   "M 132.69,116.02 L 182.40,144.72 L 184.09,151.00 L 177.80,152.68 L 128.09,123.98 Z",
       rbLightOrig:  "M 138.4,106.2 L 180.8,130.7 L 189.3,154.0 L 164.8,158.3 L 122.4,133.8 Z",
-      rbLightHand:  "M 129.5,117.5 L 181.3,147.4 L 180.4,148.9 L 179.6,150.4 L 127.8,120.5 Z"
+      rbLightHand:  "M 133.65,118.36 L 181.07,145.74 L 182.19,149.90 L 178.02,151.02 L 130.60,123.64 Z"
     };
 
-    // Dual Boot menüsünde kristal logo küçültülmüş halde (75, 89) merkezli
-    gsap.set("#logo-wrap",  { x: -45, y: -25, scale: 0.29, transformOrigin: "120px 114px" });
-    gsap.set("#ketra-word", { x: 7.5, y: -97, scale: 0.5, opacity: 0 });
-    gsap.set("#ver-badge",  { scale: 0.55, x: -4, opacity: 0 });
-    gsap.set(["#top-trail", "#top-trail-glow", "#rb-trail", "#rb-trail-glow", "#lb-trail", "#lb-trail-glow"], { opacity: 0 });
-    gsap.set(["#center-glow", "#center-sheen"], { opacity: 0 });
-    gsap.set("#center-pivot", { scale: 0.25, svgOrigin: "120 114", opacity: 0 });
+    const TEXT_WAYPOINTS = [
+      [0.00, 114.0, -38.0, -92.0],
+      [0.25, 152.0, -28.0, -56.0],
+      [0.50, 178.0, -10.0, -28.0],
+      [0.75, 192.0,  +7.0, -10.0],
+      [1.00, 195.5, +16.0,   0.0]
+    ];
 
-    const tl = gsap.timeline({ paused: true });
+    function evalCatmullRom(u) {
+      const clamped = Math.max(0, Math.min(1, u));
+      for (let i = 0; i < TEXT_WAYPOINTS.length - 1; i++) {
+        const w1 = TEXT_WAYPOINTS[i];
+        const w2 = TEXT_WAYPOINTS[i + 1];
+        if (clamped <= w2[0] || i === TEXT_WAYPOINTS.length - 2) {
+          const span = w2[0] - w1[0];
+          const t = span > 0 ? (clamped - w1[0]) / span : 0;
+          const w0 = TEXT_WAYPOINTS[Math.max(0, i - 1)];
+          const w3 = TEXT_WAYPOINTS[Math.min(TEXT_WAYPOINTS.length - 1, i + 2)];
+          const t2 = t * t;
+          const t3 = t2 * t;
+          const out = [0, 0, 0];
+          for (let k = 1; k <= 3; k++) {
+            const p0 = w0[k], p1 = w1[k], p2 = w2[k], p3 = w3[k];
+            out[k - 1] = 0.5 * (
+              (2 * p1) +
+              (-p0 + p2) * t +
+              (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 +
+              (-p0 + 3 * p1 - 3 * p2 + p3) * t3
+            );
+          }
+          return out;
+        }
+      }
+      return [195.5, 16, 0];
+    }
 
-    // 0.00s -> 1.04s: Dual Boot menüsü söner, kristal logo power3.inOut ile tam boy merkeze süzülür
+    const brandRow = document.getElementById("brand-row");
+    const textAnim = { uIn: 0, uOut: 0 };
+
+    function updateText3D() {
+      const u = Math.max(0, Math.min(1, textAnim.uIn - textAnim.uOut));
+      const [yc, zc, rx] = evalCatmullRom(u);
+      const op = Math.max(0, Math.min(1, (u - 0.10) / 0.16));
+
+      brandRow.style.transform =
+        `translate3d(0px, ${yc.toFixed(2)}px, ${zc.toFixed(2)}px) rotateX(${rx.toFixed(2)}deg)`;
+      brandRow.style.opacity = op.toFixed(3);
+      brandRow.style.zIndex = zc < 0 ? "1" : "3";
+    }
+
+    updateText3D();
+
+    gsap.set("#logo-wrap", { x: -45, y: -25, scale: 0.29, transformOrigin: "120px 114px" });
+
+    const tl = gsap.timeline({ paused: true, onUpdate: updateText3D });
+
     tl.to("#ketra-menu-row", { opacity: 0, y: -6, duration: 0.34, ease: "power2.in" }, 0.24);
     tl.to("#row-tcl",        { opacity: 0, y: 8, scale: 0.96, duration: 0.34, ease: "power2.in" }, 0.24);
     tl.to("#logo-wrap",      { x: 0, y: 0, scale: 1, duration: 0.78, ease: "power3.inOut" }, 0.26);
 
-    // Logo merkeze otururken son 0.14s ile tatlı geçiş yapıp 1. animasyonla birebir aynı sekansı başlatır
     const T = 0.90;
-    const MORPH_IN = 2.10;
+    const MORPH_IN = 2.73;
 
     tl.fromTo("#top-dark",  { attr: { d: SHAPES.topDarkOrig } },  { attr: { d: SHAPES.topDarkHand },  duration: MORPH_IN, ease: "sine.inOut" }, T + 0);
     tl.fromTo("#top-light", { attr: { d: SHAPES.topLightOrig } }, { attr: { d: SHAPES.topLightHand }, duration: MORPH_IN, ease: "sine.inOut" }, T + 0);
@@ -475,28 +472,20 @@ cat <<'EOF' > "$KETRA_DIR/index.html"
     tl.fromTo("#lb-light",  { attr: { d: SHAPES.lbLightOrig } },  { attr: { d: SHAPES.lbLightHand },  duration: MORPH_IN, ease: "sine.inOut" }, T + 0);
     tl.fromTo("#rb-dark",   { attr: { d: SHAPES.rbDarkOrig } },   { attr: { d: SHAPES.rbDarkHand },   duration: MORPH_IN, ease: "sine.inOut" }, T + 0);
     tl.fromTo("#rb-light",  { attr: { d: SHAPES.rbLightOrig } },  { attr: { d: SHAPES.rbLightHand },  duration: MORPH_IN, ease: "sine.inOut" }, T + 0);
-    tl.fromTo("#center-dot-outer", { attr: { r: 34.6 } }, { attr: { r: 21.5 }, duration: MORPH_IN, ease: "sine.inOut" }, T + 0);
-    tl.fromTo("#center-dot-inner", { attr: { r: 28.4 } }, { attr: { r: 17.5 }, duration: MORPH_IN, ease: "sine.inOut" }, T + 0);
-    tl.fromTo("#center-sheen",     { attr: { r: 28.4 } }, { attr: { r: 17.5 }, duration: MORPH_IN, ease: "sine.inOut" }, T + 0);
-    tl.fromTo("#center-glow",      { attr: { r: 38.0 } }, { attr: { r: 33.0 }, duration: MORPH_IN, ease: "sine.inOut" }, T + 0);
+    tl.fromTo("#center-dot-outer", { attr: { r: 34.6 } }, { attr: { r: 19.35 }, duration: MORPH_IN, ease: "sine.inOut" }, T + 0);
+    tl.fromTo("#center-dot-inner", { attr: { r: 28.4 } }, { attr: { r: 15.75 }, duration: MORPH_IN, ease: "sine.inOut" }, T + 0);
 
-    tl.to("#center-sheen", { opacity: 0.85, duration: 1.50, ease: "sine.inOut" }, T + 0.50);
-    tl.to("#center-glow",  { opacity: 0.85, duration: 1.55, ease: "sine.inOut" }, T + 0.50);
-    tl.to("#center-pivot", { scale: 1, opacity: 0.92, duration: 0.36, ease: "back.out(1.6)" }, T + 1.82);
+    tl.fromTo(textAnim, { uIn: 0 }, { uIn: 1, duration: 2.15, ease: "power1.inOut" }, T + 0.80);
 
-    tl.to("#ketra-word", { x: 0, y: 0, scale: 1, duration: 1.35, ease: "sine.inOut" }, T + 0.75);
-    tl.to("#ketra-word", { opacity: 1, duration: 0.80, ease: "sine.out" }, T + 1.25);
-    tl.to("#ver-badge",  { opacity: 1, scale: 1, x: 0, duration: 0.30, ease: "back.out(1.6)" }, T + 2.00);
-
-    const SPIN_START = 0.56;
-    const T1 = 2.10, T2 = 2.20, T3 = 2.90;
+    const SPIN_START = 0.73;
+    const T1 = 3.33, T2 = 1.12, T3 = 2.80;
     const K_IN = 3.0;
     const K_OUT = 3.0;
     const DENOM = T1 / K_IN + T2 + T3 / K_OUT;
     const HANDS = [
-      { id: "#hand-lb-group",  trails: ["#lb-trail-glow",  "#lb-trail"],  total:  360, len: 21.99, ops: [0.10, 0.34] },
-      { id: "#hand-rb-group",  trails: ["#rb-trail-glow",  "#rb-trail"],  total:  720, len: 43.04, ops: [0.13, 0.44] },
-      { id: "#hand-top-group", trails: ["#top-trail-glow", "#top-trail"], total: 1440, len: 71.24, ops: [0.16, 0.54] }
+      { id: "#hand-lb-group",  total:  360 },
+      { id: "#hand-rb-group",  total:  720 },
+      { id: "#hand-top-group", total: 1440 }
     ];
     for (const h of HANDS) {
       const a1 = h.total * (T1 / K_IN) / DENOM;
@@ -504,22 +493,13 @@ cat <<'EOF' > "$KETRA_DIR/index.html"
       tl.to(h.id, { rotation: a1,      svgOrigin: "120 114", duration: T1, ease: "power2.in" },  T + SPIN_START);
       tl.to(h.id, { rotation: a2,      svgOrigin: "120 114", duration: T2, ease: "none" },       T + SPIN_START + T1);
       tl.to(h.id, { rotation: h.total, svgOrigin: "120 114", duration: T3, ease: "power2.out" }, T + SPIN_START + T1 + T2);
-
-      h.trails.forEach((trSel, idx) => {
-        tl.to(trSel, { attr: { "stroke-dashoffset": 0 },     duration: 1.20, ease: "sine.inOut" }, T + 1.85);
-        tl.to(trSel, { opacity: h.ops[idx],                  duration: 1.00, ease: "power1.out" }, T + 1.85);
-        tl.to(trSel, { attr: { "stroke-dashoffset": h.len }, duration: 2.04, ease: "power2.out" }, T + 4.86);
-        tl.to(trSel, { opacity: 0,                           duration: 1.80, ease: "sine.in" },    T + 5.05);
-      });
     }
 
-    tl.to("#ver-badge",    { opacity: 0, scale: 0.55, x: -4, duration: 0.28, ease: "power2.in" }, T + 6.78);
-    tl.to("#center-pivot", { scale: 0.25, opacity: 0, duration: 0.32, ease: "power2.in" }, T + 6.82);
-    tl.to("#ketra-word",   { x: 7.5, y: -97, scale: 0.5, duration: 1.40, ease: "sine.inOut" }, T + 6.95);
-    tl.to("#ketra-word",   { opacity: 0, duration: 1.00, ease: "sine.in" }, T + 6.95);
+    const revShapeStart = T + SPIN_START + T1 + T2; // T + 5.18s
+    const MORPH_OUT = 2.90;
 
-    const revShapeStart = T + 6.95;
-    const MORPH_OUT = 1.90;
+    tl.fromTo(textAnim, { uOut: 0 }, { uOut: 1, duration: 2.05, ease: "power1.inOut" }, revShapeStart);
+
     tl.to("#top-dark",  { attr: { d: SHAPES.topDarkOrig },  duration: MORPH_OUT, ease: "sine.inOut" }, revShapeStart);
     tl.to("#top-light", { attr: { d: SHAPES.topLightOrig }, duration: MORPH_OUT, ease: "sine.inOut" }, revShapeStart);
     tl.to("#lb-dark",   { attr: { d: SHAPES.lbDarkOrig },   duration: MORPH_OUT, ease: "sine.inOut" }, revShapeStart);
@@ -528,11 +508,7 @@ cat <<'EOF' > "$KETRA_DIR/index.html"
     tl.to("#rb-light",  { attr: { d: SHAPES.rbLightOrig },  duration: MORPH_OUT, ease: "sine.inOut" }, revShapeStart);
     tl.to("#center-dot-outer", { attr: { r: 34.6 }, duration: MORPH_OUT, ease: "sine.inOut" }, revShapeStart);
     tl.to("#center-dot-inner", { attr: { r: 28.4 }, duration: MORPH_OUT, ease: "sine.inOut" }, revShapeStart);
-    tl.to("#center-sheen",     { attr: { r: 28.4 }, duration: MORPH_OUT, ease: "sine.inOut" }, revShapeStart);
-    tl.to("#center-glow",      { attr: { r: 38.0 }, duration: MORPH_OUT, ease: "sine.inOut" }, revShapeStart);
-    tl.to("#center-sheen",     { opacity: 0, duration: 1.45, ease: "sine.inOut" }, revShapeStart);
-    tl.to("#center-glow",      { opacity: 0, duration: 1.55, ease: "sine.inOut" }, revShapeStart);
-    tl.to({}, { duration: 0.15 }, T + 8.85);
+    tl.to({}, { duration: 0.17 }, revShapeStart + MORPH_OUT);
 
     window.__timelines = window.__timelines || {};
     window.__timelines["ketrawos-dualboot-ketra"] = tl;
