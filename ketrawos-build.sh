@@ -6,8 +6,8 @@ set -euo pipefail
 # Birleşik HyperFrames Betiği (240x240, 60fps)
 # Çıktılar:
 #   1) boot.mp4           ( 8.25s — Kristal <-> Saat + 1. Animasyon: Yakın 3D Alt Yay)
-#   2) dualboot_ketra.mp4 ( 9.15s — Dual Boot TCL Menüsü + Kristal -> 1. Animasyon)
-#   3) tostock.mp4        ( 1.70s — Dual Boot: Kısa TCL Original)
+#   2) dualboot_ketra.mp4 ( 9.33s — Dual Boot TCL Menüsü + Kristal -> 1. Animasyon)
+#   3) tostock.mp4        ( 1.75s — Dual Boot: Kısa TCL Original)
 # ==============================================================================
 
 WORKDIR="$(pwd)/ketrawos-workspace"
@@ -646,7 +646,7 @@ cat <<'EOF' > "$MORPH_DIR/index.html"
 </html>
 EOF
 
-# --- PROJE 2: dualboot_ketra.mp4 (9.15s — Dual Boot TCL Menüsü -> Kristal Logo + 3D WebGL 1. Animasyon) ---
+# --- PROJE 2: dualboot_ketra.mp4 (9.33s — Dual Boot TCL Menüsü -> Kristal Logo + 3D WebGL 1. Animasyon) ---
 cat <<'EOF' > "$KETRA_DIR/index.html"
 <!doctype html>
 <html lang="tr">
@@ -681,13 +681,13 @@ cat <<'EOF' > "$KETRA_DIR/index.html"
     #ketra-menu-row { position: absolute; top: 76px; left: 104px; height: 20px; display: flex; align-items: center; gap: 5px; pointer-events: none; z-index: 4; }
     #ketra-menu-word { font-family: "Lexend", sans-serif; font-weight: 700; font-size: 12px; line-height: 1; color: #ffffff; }
     #ketra-menu-ver { font-family: "Lexend", sans-serif; font-weight: 700; font-size: 12px; line-height: 1; color: #ffffff; }
-    #row-tcl { position: absolute; top: 138px; left: 0; width: 240px; height: 20px; display: flex; align-items: center; justify-content: center; gap: 8px; pointer-events: none; z-index: 4; }
+    #row-tcl { position: absolute; top: 138px; left: 0; width: 240px; height: 20px; display: flex; align-items: center; justify-content: center; gap: 8px; pointer-events: none; z-index: 4; transform-origin: center center; }
     #tcl-label { width: 82px; font-family: "Lexend", sans-serif; font-weight: 700; font-size: 12px; line-height: 1; color: #e5e7eb; white-space: nowrap; }
   </style>
 </head>
 <body>
-  <div id="root" data-composition-id="dualboot_ketra" data-start="0" data-duration="9.15" data-width="240" data-height="240">
-    <section id="dualboot-clip" class="clip" data-start="0" data-duration="9.15" data-track-index="1">
+  <div id="root" data-composition-id="dualboot_ketra" data-start="0" data-duration="9.33" data-width="240" data-height="240">
+    <section id="dualboot-clip" class="clip" data-start="0" data-duration="9.33" data-track-index="1">
       <div id="scene-3d">
         <div id="logo-wrap">
           <svg id="logo-svg" viewBox="0 0 240 240" width="240" height="240">
@@ -992,11 +992,31 @@ cat <<'EOF' > "$KETRA_DIR/index.html"
 
     const tl = gsap.timeline({ paused: true, onUpdate: () => updateTextStyle() });
 
-    tl.fromTo("#ketra-menu-row", { opacity: 1, y: 0 }, { opacity: 0, y: -6, duration: 0.34, ease: "power2.in" }, 0.24);
-    tl.fromTo("#row-tcl",        { opacity: 1, y: 0, scale: 1 }, { opacity: 0, y: 8, scale: 0.96, duration: 0.34, ease: "power2.in" }, 0.24);
-    tl.fromTo("#logo-wrap",      { x: -45, y: -25, scale: 0.29, transformOrigin: "120px 114px" }, { x: 0, y: 0, scale: 1, duration: 0.78, ease: "power3.inOut" }, 0.26);
+    // Seçilmeyen TCL satırı ve küçük menü yazısı erken, yumuşak ve geri çekilerek kaybolur
+    tl.fromTo("#ketra-menu-row",
+      { opacity: 1, x: 0, y: 0, scale: 1, filter: "blur(0px)" },
+      { opacity: 0, x: 10, y: -4, scale: 0.92, filter: "blur(1.5px)", duration: 0.32, ease: "power2.out" },
+      0.14
+    );
+    tl.fromTo("#row-tcl",
+      { opacity: 1, y: 0, scale: 1, filter: "blur(0px)" },
+      { opacity: 0, y: 16, scale: 0.82, filter: "blur(2.5px)", duration: 0.38, ease: "power2.out" },
+      0.14
+    );
 
-    const T = 0.90;
+    // Ana KetraWOS logosu %20 daha uzun (0.78s -> 0.94s) ve konum önden akıcı kavisle merkeze gelir
+    tl.fromTo("#logo-wrap",
+      { x: -45, y: -25 },
+      { x: 0, y: 0, duration: 0.82, ease: "power2.inOut" },
+      0.22
+    );
+    tl.fromTo("#logo-wrap",
+      { scale: 0.29 },
+      { scale: 1, duration: 0.94, ease: "power2.inOut" },
+      0.22
+    );
+
+    const T = 1.08;
     const MORPH_IN = 2.73;
 
     tl.fromTo("#top-dark",  { attr: { d: SHAPES.topDarkOrig } },  { attr: { d: SHAPES.topDarkHand },  duration: MORPH_IN, ease: "sine.inOut" }, T + 0);
@@ -1081,7 +1101,7 @@ cat <<'EOF' > "$KETRA_DIR/index.html"
 </html>
 EOF
 
-# --- PROJE 3: tostock.mp4 (1.70s — Dual Boot -> TCL Original) ---
+# --- PROJE 3: tostock.mp4 (1.75s — Dual Boot -> TCL Original) ---
 cat <<'EOF' > "$TCL_DIR/index.html"
 <!doctype html>
 <html lang="tr">
@@ -1113,8 +1133,8 @@ cat <<'EOF' > "$TCL_DIR/index.html"
   </style>
 </head>
 <body>
-  <div id="root" data-composition-id="tostock" data-start="0" data-duration="1.7" data-width="240" data-height="240">
-    <section id="tclboot-clip" class="clip" data-start="0" data-duration="1.7" data-track-index="1">
+  <div id="root" data-composition-id="tostock" data-start="0" data-duration="1.75" data-width="240" data-height="240">
+    <section id="tclboot-clip" class="clip" data-start="0" data-duration="1.75" data-track-index="1">
       <div id="tclboot-stage">
         <div id="logo-wrap">
           <svg id="logo-svg" viewBox="0 0 240 240" width="240" height="240">
@@ -1151,11 +1171,36 @@ cat <<'EOF' > "$TCL_DIR/index.html"
     gsap.set("#tcl-logo-wrap", { x: -45, y: 28, scale: 0.333, transformOrigin: "center center" });
 
     const tl = gsap.timeline({ paused: true });
-    tl.fromTo("#logo-wrap",      { opacity: 1, y: -25 }, { opacity: 0, y: -31, duration: 0.35, ease: "sine.inOut" }, 0.3);
-    tl.fromTo("#ketra-menu-row", { opacity: 1, y: 0 },   { opacity: 0, y: -6,  duration: 0.35, ease: "sine.inOut" }, 0.3);
-    tl.fromTo("#tcl-label",      { opacity: 1, x: 0 },   { opacity: 0, x: 6,   duration: 0.3,  ease: "sine.inOut" }, 0.3);
-    tl.fromTo("#tcl-logo-wrap",  { x: -45, y: 28, scale: 0.333 }, { x: 0, y: 0, scale: 1, duration: 0.7, ease: "power3.inOut" }, 0.35);
-    tl.to({}, { duration: 0.65 }, 1.05);
+
+    // Seçilmeyen KetraWOS logosu ve menü yazıları küçülüp hafifçe geri çekilerek erkenden kaybolur
+    tl.fromTo("#logo-wrap",
+      { opacity: 1, x: -45, y: -25, scale: 0.29, filter: "blur(0px)" },
+      { opacity: 0, x: -48, y: -36, scale: 0.20, filter: "blur(2.5px)", duration: 0.36, ease: "power2.out" },
+      0.14
+    );
+    tl.fromTo("#ketra-menu-row",
+      { opacity: 1, x: 0, y: 0, scale: 1, filter: "blur(0px)" },
+      { opacity: 0, x: 8, y: -8, scale: 0.90, filter: "blur(1.5px)", duration: 0.32, ease: "power2.out" },
+      0.14
+    );
+    tl.fromTo("#tcl-label",
+      { opacity: 1, x: 0, scale: 1, filter: "blur(0px)" },
+      { opacity: 0, x: 14, scale: 0.92, filter: "blur(1.5px)", duration: 0.28, ease: "power2.out" },
+      0.14
+    );
+
+    // Ana TCL logosu %20 daha uzun (0.70s -> 0.84s) ve konum önden akıcı kavisle merkeze oturur
+    tl.fromTo("#tcl-logo-wrap",
+      { x: -45, y: 28 },
+      { x: 0, y: 0, duration: 0.72, ease: "power2.inOut" },
+      0.24
+    );
+    tl.fromTo("#tcl-logo-wrap",
+      { scale: 0.333 },
+      { scale: 1, duration: 0.84, ease: "power2.inOut" },
+      0.24
+    );
+    tl.to({}, { duration: 0.67 }, 1.08);
 
     window.__timelines = window.__timelines || {};
     window.__timelines["tostock"] = tl;
