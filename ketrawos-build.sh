@@ -5,15 +5,15 @@ set -euo pipefail
 # KetraWOS 1 — Gerçek 3D WebGL (Three.js + Lexend TTF) Tüm 3 Videoyu Üreten
 # Birleşik HyperFrames Betiği (240x240, 60fps)
 # Çıktılar:
-#   1) ketrawos-logo-morph-240x240.mp4     ( 8.25s — Kristal <-> Saat + 1. Animasyon: Yakın 3D Alt Yay)
-#   2) ketrawos-dualboot-ketra-240x240.mp4 ( 9.15s — Dual Boot TCL Menüsü + Kristal -> 1. Animasyon)
-#   3) ketrawos-dualboot-tcl-240x240.mp4   ( 1.70s — Dual Boot: Kısa TCL)
+#   1) boot.mp4           ( 8.25s — Kristal <-> Saat + 1. Animasyon: Yakın 3D Alt Yay)
+#   2) dualboot_ketra.mp4 ( 9.15s — Dual Boot TCL Menüsü + Kristal -> 1. Animasyon)
+#   3) tostock.mp4        ( 1.70s — Dual Boot: Kısa TCL Original)
 # ==============================================================================
 
 WORKDIR="$(pwd)/ketrawos-workspace"
-MORPH_DIR="$WORKDIR/projects/ketrawos-logo-morph"
-KETRA_DIR="$WORKDIR/projects/ketrawos-dualboot-ketra"
-TCL_DIR="$WORKDIR/projects/ketrawos-dualboot-tcl"
+MORPH_DIR="$WORKDIR/projects/boot"
+KETRA_DIR="$WORKDIR/projects/dualboot_ketra"
+TCL_DIR="$WORKDIR/projects/tostock"
 OUT_DIR="$WORKDIR/output"
 HF_BIN="$WORKDIR/node_modules/.bin/hyperframes"
 
@@ -243,14 +243,14 @@ ok "GSAP, Three.js modülleri ve Lexend fontları güvenle yerelleştirildi."
 # 4. Tüm 3 Kompozisyon Dosyasını Oluşturma
 log "4/6 — 3 video projesi oluşturuluyor..."
 
-# --- PROJE 1: Gerçek 3D WebGL Logo Dönüşüm Döngüsü — 1. Animasyon (#1 Yakın 3D Alt Yay, 8.25s) ---
+# --- PROJE 1: boot.mp4 (8.25s — Gerçek 3D WebGL #1 Yakın 3D Alt Yay) ---
 cat <<'EOF' > "$MORPH_DIR/index.html"
 <!doctype html>
 <html lang="tr">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=240, height=240" />
-  <title>KetraWOS 1 — Gerçek 3D WebGL Logo Morph 8.25s (240x240)</title>
+  <title>KetraWOS 1 — boot (240x240)</title>
   <script src="assets/js/gsap.min.js"></script>
   <script type="importmap">
     {
@@ -272,7 +272,7 @@ cat <<'EOF' > "$MORPH_DIR/index.html"
   </style>
 </head>
 <body>
-  <div id="root" data-composition-id="ketrawos-logo-morph" data-start="0" data-duration="8.25" data-width="240" data-height="240">
+  <div id="root" data-composition-id="boot" data-start="0" data-duration="8.25" data-width="240" data-height="240">
     <section id="morph-clip" class="clip" data-start="0" data-duration="8.25" data-track-index="1">
       <div id="scene-3d">
         <div id="logo-wrap">
@@ -303,7 +303,7 @@ cat <<'EOF' > "$MORPH_DIR/index.html"
     import { Font, FontLoader } from "three/addons/loaders/FontLoader.js";
     import { TextGeometry } from "three/addons/geometries/TextGeometry.js";
 
-    const COMP_ID = "ketrawos-logo-morph";
+    const COMP_ID = "boot";
 
     const SHAPES = {
       topDarkOrig:  "M 98.0,100.0 L 98.0,60.0 L 120.0,38.0 L 142.0,60.0 L 142.0,100.0 Z",
@@ -646,14 +646,14 @@ cat <<'EOF' > "$MORPH_DIR/index.html"
 </html>
 EOF
 
-# --- PROJE 2: Dual Boot TCL Menüsü -> Kristal Logo Gelişi + Gerçek 3D WebGL 1. Animasyon (9.15s) ---
+# --- PROJE 2: dualboot_ketra.mp4 (9.15s — Dual Boot TCL Menüsü -> Kristal Logo + 3D WebGL 1. Animasyon) ---
 cat <<'EOF' > "$KETRA_DIR/index.html"
 <!doctype html>
 <html lang="tr">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=240, height=240" />
-  <title>KetraWOS 1 — Gerçek 3D WebGL Dual Boot 9.15s (240x240)</title>
+  <title>KetraWOS 1 — dualboot_ketra (240x240)</title>
   <script src="assets/js/gsap.min.js"></script>
   <script type="importmap">
     {
@@ -686,7 +686,7 @@ cat <<'EOF' > "$KETRA_DIR/index.html"
   </style>
 </head>
 <body>
-  <div id="root" data-composition-id="ketrawos-dualboot-ketra" data-start="0" data-duration="9.15" data-width="240" data-height="240">
+  <div id="root" data-composition-id="dualboot_ketra" data-start="0" data-duration="9.15" data-width="240" data-height="240">
     <section id="dualboot-clip" class="clip" data-start="0" data-duration="9.15" data-track-index="1">
       <div id="scene-3d">
         <div id="logo-wrap">
@@ -731,7 +731,7 @@ cat <<'EOF' > "$KETRA_DIR/index.html"
     import { Font, FontLoader } from "three/addons/loaders/FontLoader.js";
     import { TextGeometry } from "three/addons/geometries/TextGeometry.js";
 
-    const COMP_ID = "ketrawos-dualboot-ketra";
+    const COMP_ID = "dualboot_ketra";
 
     const SHAPES = {
       topDarkOrig:  "M 98.0,100.0 L 98.0,60.0 L 120.0,38.0 L 142.0,60.0 L 142.0,100.0 Z",
@@ -1081,14 +1081,14 @@ cat <<'EOF' > "$KETRA_DIR/index.html"
 </html>
 EOF
 
-# --- PROJE 3: Dual Boot -> TCL Original (1.70s Kısa Video) ---
+# --- PROJE 3: tostock.mp4 (1.70s — Dual Boot -> TCL Original) ---
 cat <<'EOF' > "$TCL_DIR/index.html"
 <!doctype html>
 <html lang="tr">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=240, height=240" />
-  <title>KetraWOS — Dual Boot TCL Original (240x240)</title>
+  <title>KetraWOS — tostock (240x240)</title>
   <script src="assets/js/gsap.min.js"></script>
   <style>
     @font-face {
@@ -1113,7 +1113,7 @@ cat <<'EOF' > "$TCL_DIR/index.html"
   </style>
 </head>
 <body>
-  <div id="root" data-composition-id="ketrawos-dualboot-tcl" data-start="0" data-duration="1.7" data-width="240" data-height="240">
+  <div id="root" data-composition-id="tostock" data-start="0" data-duration="1.7" data-width="240" data-height="240">
     <section id="tclboot-clip" class="clip" data-start="0" data-duration="1.7" data-track-index="1">
       <div id="tclboot-stage">
         <div id="logo-wrap">
@@ -1158,11 +1158,11 @@ cat <<'EOF' > "$TCL_DIR/index.html"
     tl.to({}, { duration: 0.65 }, 1.05);
 
     window.__timelines = window.__timelines || {};
-    window.__timelines["ketrawos-dualboot-tcl"] = tl;
+    window.__timelines["tostock"] = tl;
 
     window.__hf = window.__hf || {};
     window.__hf.buildReady = window.__hf.buildReady || {};
-    window.__hf.buildReady["ketrawos-dualboot-tcl"] =
+    window.__hf.buildReady["tostock"] =
       document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
   </script>
 </body>
@@ -1199,12 +1199,12 @@ ok "Tüm 3 proje lint ve check kontrolünden geçti."
 
 # 6. Tüm 3 Videoyu Render Etme (60fps)
 log "6/6 — Tüm 3 video (240x240, 60fps) render ediliyor..."
-"$HF_BIN" render "$MORPH_DIR" --fps 60 --output "$OUT_DIR/ketrawos-logo-morph-240x240.mp4"
-"$HF_BIN" render "$KETRA_DIR" --fps 60 --output "$OUT_DIR/ketrawos-dualboot-ketra-240x240.mp4"
-"$HF_BIN" render "$TCL_DIR"   --fps 60 --output "$OUT_DIR/ketrawos-dualboot-tcl-240x240.mp4"
+"$HF_BIN" render "$MORPH_DIR" --fps 60 --output "$OUT_DIR/boot.mp4"
+"$HF_BIN" render "$KETRA_DIR" --fps 60 --output "$OUT_DIR/dualboot_ketra.mp4"
+"$HF_BIN" render "$TCL_DIR"   --fps 60 --output "$OUT_DIR/tostock.mp4"
 
 log "TAMAMLANDI! Tüm 3 video başarıyla oluşturuldu:"
 ls -lh \
-  "$OUT_DIR/ketrawos-logo-morph-240x240.mp4" \
-  "$OUT_DIR/ketrawos-dualboot-ketra-240x240.mp4" \
-  "$OUT_DIR/ketrawos-dualboot-tcl-240x240.mp4"
+  "$OUT_DIR/boot.mp4" \
+  "$OUT_DIR/dualboot_ketra.mp4" \
+  "$OUT_DIR/tostock.mp4"
