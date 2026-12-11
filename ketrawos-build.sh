@@ -6,8 +6,8 @@ set -euo pipefail
 # Birleşik HyperFrames Betiği (240x240, 60fps)
 # Çıktılar:
 #   1) boot.mp4           ( 8.25s — Kristal <-> Saat + 1. Animasyon: Yakın 3D Alt Yay)
-#   2) dualboot_ketra.mp4 ( 9.33s — Dual Boot TCL Menüsü + Kristal -> 1. Animasyon)
-#   3) tostock.mp4        ( 1.75s — Dual Boot: Kısa TCL Original)
+#   2) dualboot_ketra.mp4 ( 9.49s — Dual Boot TCL Menüsü + Kristal -> 1. Animasyon)
+#   3) tostock.mp4        ( 1.88s — Dual Boot: Kısa TCL Original)
 # ==============================================================================
 
 WORKDIR="$(pwd)/ketrawos-workspace"
@@ -243,7 +243,7 @@ ok "GSAP, Three.js modülleri ve Lexend fontları güvenle yerelleştirildi."
 # 4. Tüm 3 Kompozisyon Dosyasını Oluşturma
 log "4/6 — 3 video projesi oluşturuluyor..."
 
-# --- PROJE 1: boot.mp4 (8.25s — Gerçek 3D WebGL #1 Yakın 3D Alt Yay) ---
+# --- PROJE 1: boot.mp4 (8.25s — Gerçek 3D WebGL #1 Yakın 3D Alt Yay, 2x Supersampling + Smoothstep) ---
 cat <<'EOF' > "$MORPH_DIR/index.html"
 <!doctype html>
 <html lang="tr">
@@ -320,7 +320,7 @@ cat <<'EOF' > "$MORPH_DIR/index.html"
       rbLightHand:  "M 133.65,118.36 L 181.07,145.74 L 182.19,149.90 L 178.02,151.02 L 130.60,123.64 Z"
     };
 
-    // #1 — Yakın 3D Alt Yay
+    // #1 — Yakın 3D Alt Yay (Süreklilik için sine.inOut eğrisi)
     const CFG = {
       mode: "orbit3d",
       startY: 114,
@@ -336,7 +336,7 @@ cat <<'EOF' > "$MORPH_DIR/index.html"
       blur0: 0,
       ls0: -0.01,
       depth3d: 4.6,
-      ease: "power1.inOut"
+      ease: "sine.inOut"
     };
 
     const scene3d = document.getElementById("scene-3d");
@@ -354,7 +354,8 @@ cat <<'EOF' > "$MORPH_DIR/index.html"
     renderer.setClearColor(0x000000, 0);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.18;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    // 2x süper örnekleme (480x480 -> 240x240) ile köşe ve pah geçişlerini pürüzsüzleştir
+    renderer.setPixelRatio(Math.max(2, Math.min(window.devicePixelRatio || 1, 2)));
     renderer.setSize(240, 240, false);
 
     const scene = new THREE.Scene();
@@ -436,11 +437,11 @@ cat <<'EOF' > "$MORPH_DIR/index.html"
           font: font,
           size: BUILD_SIZE,
           depth: BASE_GEO_DEPTH,
-          curveSegments: 10,
+          curveSegments: 14,
           bevelEnabled: true,
           bevelThickness: BEVEL_T,
           bevelSize: BEVEL_S,
-          bevelSegments: 5
+          bevelSegments: 6
         });
         geo.translate(0, 0, -(BASE_GEO_DEPTH + BEVEL_T));
         geo.computeBoundingBox();
@@ -537,7 +538,8 @@ cat <<'EOF' > "$MORPH_DIR/index.html"
       });
 
       const [yc, zc, rx, ry, rz, sc] = evalOrbitWaypoints(u);
-      const op = Math.max(0, Math.min(1, (u - 0.12) / 0.15));
+      const opRaw = Math.max(0, Math.min(1, (u - 0.10) / 0.18));
+      const op = opRaw * opRaw * (3 - 2 * opRaw);
 
       const tr = op < 0.995;
       charEntries.forEach((c) => {
@@ -545,7 +547,7 @@ cat <<'EOF' > "$MORPH_DIR/index.html"
         c.mSide.transparent  = tr; c.mSide.depthWrite  = !tr; c.mSide.opacity  = op;
       });
 
-      textGroup.visible = op > 0.01;
+      textGroup.visible = op > 0.005;
       textGroup.position.set(0, -(yc - 114), zc);
       textGroup.rotation.set(
         THREE.MathUtils.degToRad(-rx),
@@ -646,7 +648,7 @@ cat <<'EOF' > "$MORPH_DIR/index.html"
 </html>
 EOF
 
-# --- PROJE 2: dualboot_ketra.mp4 (9.33s — Dual Boot TCL Menüsü -> Kristal Logo + 3D WebGL 1. Animasyon) ---
+# --- PROJE 2: dualboot_ketra.mp4 (9.49s — Optik Üstel Zoom + Sine.inOut + 2x WebGL Supersampling) ---
 cat <<'EOF' > "$KETRA_DIR/index.html"
 <!doctype html>
 <html lang="tr">
@@ -676,18 +678,18 @@ cat <<'EOF' > "$KETRA_DIR/index.html"
     .clip { position: absolute; inset: 0; width: 240px; height: 240px; }
     #scene-3d { position: relative; width: 240px; height: 240px; background: #000000; }
     #gl-3d { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
-    #logo-wrap { position: absolute; inset: 0; width: 240px; height: 240px; pointer-events: none; z-index: 2; }
+    #logo-wrap { position: absolute; inset: 0; width: 240px; height: 240px; pointer-events: none; z-index: 2; transform-origin: 120px 114px; }
     #logo-svg { position: absolute; inset: 0; width: 240px; height: 240px; pointer-events: none; }
-    #ketra-menu-row { position: absolute; top: 76px; left: 104px; height: 20px; display: flex; align-items: center; gap: 5px; pointer-events: none; z-index: 4; }
+    #ketra-menu-row { position: absolute; top: 76px; left: 104px; height: 20px; display: flex; align-items: center; gap: 5px; pointer-events: none; z-index: 4; filter: blur(0px); }
     #ketra-menu-word { font-family: "Lexend", sans-serif; font-weight: 700; font-size: 12px; line-height: 1; color: #ffffff; }
     #ketra-menu-ver { font-family: "Lexend", sans-serif; font-weight: 700; font-size: 12px; line-height: 1; color: #ffffff; }
-    #row-tcl { position: absolute; top: 138px; left: 0; width: 240px; height: 20px; display: flex; align-items: center; justify-content: center; gap: 8px; pointer-events: none; z-index: 4; transform-origin: center center; }
+    #row-tcl { position: absolute; top: 138px; left: 0; width: 240px; height: 20px; display: flex; align-items: center; justify-content: center; gap: 8px; pointer-events: none; z-index: 4; transform-origin: center center; filter: blur(0px); }
     #tcl-label { width: 82px; font-family: "Lexend", sans-serif; font-weight: 700; font-size: 12px; line-height: 1; color: #e5e7eb; white-space: nowrap; }
   </style>
 </head>
 <body>
-  <div id="root" data-composition-id="dualboot_ketra" data-start="0" data-duration="9.33" data-width="240" data-height="240">
-    <section id="dualboot-clip" class="clip" data-start="0" data-duration="9.33" data-track-index="1">
+  <div id="root" data-composition-id="dualboot_ketra" data-start="0" data-duration="9.49" data-width="240" data-height="240">
+    <section id="dualboot-clip" class="clip" data-start="0" data-duration="9.49" data-track-index="1">
       <div id="scene-3d">
         <div id="logo-wrap">
           <svg id="logo-svg" viewBox="0 0 240 240" width="240" height="240">
@@ -748,7 +750,7 @@ cat <<'EOF' > "$KETRA_DIR/index.html"
       rbLightHand:  "M 133.65,118.36 L 181.07,145.74 L 182.19,149.90 L 178.02,151.02 L 130.60,123.64 Z"
     };
 
-    // #1 — Yakın 3D Alt Yay
+    // #1 — Yakın 3D Alt Yay (Süreklilik için sine.inOut eğrisi)
     const CFG = {
       mode: "orbit3d",
       startY: 114,
@@ -764,10 +766,11 @@ cat <<'EOF' > "$KETRA_DIR/index.html"
       blur0: 0,
       ls0: -0.01,
       depth3d: 4.6,
-      ease: "power1.inOut"
+      ease: "sine.inOut"
     };
 
     const scene3d = document.getElementById("scene-3d");
+    const logoWrap = document.getElementById("logo-wrap");
     const glCanvas = document.createElement("canvas");
     glCanvas.id = "gl-3d";
     scene3d.prepend(glCanvas);
@@ -782,7 +785,7 @@ cat <<'EOF' > "$KETRA_DIR/index.html"
     renderer.setClearColor(0x000000, 0);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.18;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(Math.max(2, Math.min(window.devicePixelRatio || 1, 2)));
     renderer.setSize(240, 240, false);
 
     const scene = new THREE.Scene();
@@ -864,11 +867,11 @@ cat <<'EOF' > "$KETRA_DIR/index.html"
           font: font,
           size: BUILD_SIZE,
           depth: BASE_GEO_DEPTH,
-          curveSegments: 10,
+          curveSegments: 14,
           bevelEnabled: true,
           bevelThickness: BEVEL_T,
           bevelSize: BEVEL_S,
-          bevelSegments: 5
+          bevelSegments: 6
         });
         geo.translate(0, 0, -(BASE_GEO_DEPTH + BEVEL_T));
         geo.computeBoundingBox();
@@ -936,7 +939,15 @@ cat <<'EOF' > "$KETRA_DIR/index.html"
       return [endY, CFG.endZ, 0, 0, 0, 1];
     }
 
-    const textAnim = { uIn: 0, uOut: 0 };
+    const introAnim = { uPos: 0, uScale: 0 };
+    const textAnim  = { uIn: 0, uOut: 0 };
+
+    function applyLogoIntro() {
+      const x = -45 * (1 - introAnim.uPos);
+      const y = -25 * (1 - introAnim.uPos);
+      const sc = 0.29 * Math.pow(1 / 0.29, introAnim.uScale);
+      logoWrap.style.transform = `translate(${x.toFixed(3)}px, ${y.toFixed(3)}px) scale(${sc.toFixed(5)})`;
+    }
 
     function updateTextStyle(uOverride = null) {
       if (!threeReady) return;
@@ -965,7 +976,8 @@ cat <<'EOF' > "$KETRA_DIR/index.html"
       });
 
       const [yc, zc, rx, ry, rz, sc] = evalOrbitWaypoints(u);
-      const op = Math.max(0, Math.min(1, (u - 0.12) / 0.15));
+      const opRaw = Math.max(0, Math.min(1, (u - 0.10) / 0.18));
+      const op = opRaw * opRaw * (3 - 2 * opRaw);
 
       const tr = op < 0.995;
       charEntries.forEach((c) => {
@@ -973,7 +985,7 @@ cat <<'EOF' > "$KETRA_DIR/index.html"
         c.mSide.transparent  = tr; c.mSide.depthWrite  = !tr; c.mSide.opacity  = op;
       });
 
-      textGroup.visible = op > 0.01;
+      textGroup.visible = op > 0.005;
       textGroup.position.set(0, -(yc - 114), zc);
       textGroup.rotation.set(
         THREE.MathUtils.degToRad(-rx),
@@ -987,36 +999,33 @@ cat <<'EOF' > "$KETRA_DIR/index.html"
       renderer.render(scene, camera);
     }
 
+    function updateFrame() {
+      applyLogoIntro();
+      updateTextStyle();
+    }
+
     gsap.set(["#hand-lb-group", "#hand-rb-group", "#hand-top-group"], { rotation: 0, svgOrigin: "120 114" });
-    gsap.set("#logo-wrap", { x: -45, y: -25, scale: 0.29, transformOrigin: "120px 114px" });
+    applyLogoIntro();
 
-    const tl = gsap.timeline({ paused: true, onUpdate: () => updateTextStyle() });
+    const tl = gsap.timeline({ paused: true, onUpdate: updateFrame });
 
-    // Seçilmeyen TCL satırı ve küçük menü yazısı erken, yumuşak ve geri çekilerek kaybolur
+    // Seçilmeyen TCL satırı ve küçük menü yazısı sine.inOut ile ipeksi biçimde kaybolur
     tl.fromTo("#ketra-menu-row",
       { opacity: 1, x: 0, y: 0, scale: 1, filter: "blur(0px)" },
-      { opacity: 0, x: 10, y: -4, scale: 0.92, filter: "blur(1.5px)", duration: 0.32, ease: "power2.out" },
-      0.14
+      { opacity: 0, x: 10, y: -4, scale: 0.92, filter: "blur(1.5px)", duration: 0.34, ease: "sine.inOut", force3D: false },
+      0.12
     );
     tl.fromTo("#row-tcl",
       { opacity: 1, y: 0, scale: 1, filter: "blur(0px)" },
-      { opacity: 0, y: 16, scale: 0.82, filter: "blur(2.5px)", duration: 0.38, ease: "power2.out" },
-      0.14
+      { opacity: 0, y: 16, scale: 0.82, filter: "blur(2.5px)", duration: 0.40, ease: "sine.inOut", force3D: false },
+      0.12
     );
 
-    // Ana KetraWOS logosu %20 daha uzun (0.78s -> 0.94s) ve konum önden akıcı kavisle merkeze gelir
-    tl.fromTo("#logo-wrap",
-      { x: -45, y: -25 },
-      { x: 0, y: 0, duration: 0.82, ease: "power2.inOut" },
-      0.22
-    );
-    tl.fromTo("#logo-wrap",
-      { scale: 0.29 },
-      { scale: 1, duration: 0.94, ease: "power2.inOut" },
-      0.22
-    );
+    // Ana KetraWOS logosu optik üstel büyüme + sine.inOut ile sarsıntısız merkeze gelir
+    tl.fromTo(introAnim, { uPos: 0 },   { uPos: 1,   duration: 0.94, ease: "sine.inOut" }, 0.22);
+    tl.fromTo(introAnim, { uScale: 0 }, { uScale: 1, duration: 1.08, ease: "sine.inOut" }, 0.22);
 
-    const T = 1.08;
+    const T = 1.24;
     const MORPH_IN = 2.73;
 
     tl.fromTo("#top-dark",  { attr: { d: SHAPES.topDarkOrig } },  { attr: { d: SHAPES.topDarkHand },  duration: MORPH_IN, ease: "sine.inOut" }, T + 0);
@@ -1068,7 +1077,7 @@ cat <<'EOF' > "$KETRA_DIR/index.html"
       if (d && typeof d.time === "number") {
         tl.totalTime(Math.min(d.time, tl.totalDuration()), true);
       }
-      updateTextStyle();
+      updateFrame();
     });
 
     window.__timelines = window.__timelines || {};
@@ -1081,7 +1090,7 @@ cat <<'EOF' > "$KETRA_DIR/index.html"
       for (const u of [0.18, 0.55, 0.88]) {
         updateTextStyle(u);
       }
-      updateTextStyle();
+      updateFrame();
       const gl = renderer.getContext();
       if (gl && typeof gl.finish === "function") gl.finish();
     }
@@ -1101,7 +1110,7 @@ cat <<'EOF' > "$KETRA_DIR/index.html"
 </html>
 EOF
 
-# --- PROJE 3: tostock.mp4 (1.75s — Dual Boot -> TCL Original) ---
+# --- PROJE 3: tostock.mp4 (1.88s — Optik Üstel Zoom + Sine.inOut + Saf Vektör Render) ---
 cat <<'EOF' > "$TCL_DIR/index.html"
 <!doctype html>
 <html lang="tr">
@@ -1122,19 +1131,19 @@ cat <<'EOF' > "$TCL_DIR/index.html"
     #root { position: relative; width: 100%; height: 100%; overflow: hidden; background: #000000; font-family: "Lexend", sans-serif; }
     .clip { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
     #tclboot-stage { position: relative; width: 240px; height: 240px; }
-    #logo-wrap { position: absolute; inset: 0; width: 240px; height: 240px; pointer-events: none; }
+    #logo-wrap { position: absolute; inset: 0; width: 240px; height: 240px; pointer-events: none; transform-origin: 120px 114px; filter: blur(0px); }
     #logo-svg { position: absolute; inset: 0; width: 240px; height: 240px; pointer-events: none; }
-    #ketra-menu-row { position: absolute; top: 76px; left: 104px; height: 20px; display: flex; align-items: center; gap: 5px; pointer-events: none; }
+    #ketra-menu-row { position: absolute; top: 76px; left: 104px; height: 20px; display: flex; align-items: center; gap: 5px; pointer-events: none; filter: blur(0px); }
     #ketra-menu-word { font-family: "Lexend", sans-serif; font-weight: 700; font-size: 12px; line-height: 1; color: #ffffff; }
     #ketra-menu-ver { font-family: "Lexend", sans-serif; font-weight: 700; font-size: 12px; line-height: 1; color: #ffffff; }
-    #tcl-logo-wrap { position: absolute; top: 99.5px; left: 54px; width: 132px; height: 41px; pointer-events: none; }
+    #tcl-logo-wrap { position: absolute; top: 99.5px; left: 54px; width: 132px; height: 41px; pointer-events: none; transform-origin: center center; }
     #tcl-logo-svg { display: block; width: 132px; height: 41px; }
-    #tcl-label { position: absolute; top: 138px; left: 105px; width: 82px; height: 20px; display: flex; align-items: center; font-family: "Lexend", sans-serif; font-weight: 700; font-size: 12px; line-height: 1; color: #e5e7eb; white-space: nowrap; pointer-events: none; }
+    #tcl-label { position: absolute; top: 138px; left: 105px; width: 82px; height: 20px; display: flex; align-items: center; font-family: "Lexend", sans-serif; font-weight: 700; font-size: 12px; line-height: 1; color: #e5e7eb; white-space: nowrap; pointer-events: none; filter: blur(0px); }
   </style>
 </head>
 <body>
-  <div id="root" data-composition-id="tostock" data-start="0" data-duration="1.75" data-width="240" data-height="240">
-    <section id="tclboot-clip" class="clip" data-start="0" data-duration="1.75" data-track-index="1">
+  <div id="root" data-composition-id="tostock" data-start="0" data-duration="1.88" data-width="240" data-height="240">
+    <section id="tclboot-clip" class="clip" data-start="0" data-duration="1.88" data-track-index="1">
       <div id="tclboot-stage">
         <div id="logo-wrap">
           <svg id="logo-svg" viewBox="0 0 240 240" width="240" height="240">
@@ -1167,40 +1176,50 @@ cat <<'EOF' > "$TCL_DIR/index.html"
     </section>
   </div>
   <script>
-    gsap.set("#logo-wrap",     { x: -45, y: -25, scale: 0.29, transformOrigin: "120px 114px" });
-    gsap.set("#tcl-logo-wrap", { x: -45, y: 28, scale: 0.333, transformOrigin: "center center" });
+    const tclWrap = document.getElementById("tcl-logo-wrap");
+    const introAnim = { uPos: 0, uScale: 0 };
 
-    const tl = gsap.timeline({ paused: true });
+    function applyTclIntro() {
+      const x = -45 * (1 - introAnim.uPos);
+      const y = 28 * (1 - introAnim.uPos);
+      const sc = 0.333 * Math.pow(1 / 0.333, introAnim.uScale);
+      tclWrap.style.transform = `translate(${x.toFixed(3)}px, ${y.toFixed(3)}px) scale(${sc.toFixed(5)})`;
+    }
 
-    // Seçilmeyen KetraWOS logosu ve menü yazıları küçülüp hafifçe geri çekilerek erkenden kaybolur
+    gsap.set("#logo-wrap", { x: -45, y: -25, scale: 0.29, transformOrigin: "120px 114px", force3D: false });
+    applyTclIntro();
+
+    const tl = gsap.timeline({ paused: true, onUpdate: applyTclIntro });
+
+    // Seçilmeyen KetraWOS logosu ve menü yazıları sine.inOut ile ipeksi biçimde kaybolur
     tl.fromTo("#logo-wrap",
       { opacity: 1, x: -45, y: -25, scale: 0.29, filter: "blur(0px)" },
-      { opacity: 0, x: -48, y: -36, scale: 0.20, filter: "blur(2.5px)", duration: 0.36, ease: "power2.out" },
-      0.14
+      { opacity: 0, x: -48, y: -36, scale: 0.20, filter: "blur(2.5px)", duration: 0.38, ease: "sine.inOut", force3D: false },
+      0.12
     );
     tl.fromTo("#ketra-menu-row",
       { opacity: 1, x: 0, y: 0, scale: 1, filter: "blur(0px)" },
-      { opacity: 0, x: 8, y: -8, scale: 0.90, filter: "blur(1.5px)", duration: 0.32, ease: "power2.out" },
-      0.14
+      { opacity: 0, x: 8, y: -8, scale: 0.90, filter: "blur(1.5px)", duration: 0.34, ease: "sine.inOut", force3D: false },
+      0.12
     );
     tl.fromTo("#tcl-label",
       { opacity: 1, x: 0, scale: 1, filter: "blur(0px)" },
-      { opacity: 0, x: 14, scale: 0.92, filter: "blur(1.5px)", duration: 0.28, ease: "power2.out" },
-      0.14
+      { opacity: 0, x: 14, scale: 0.92, filter: "blur(1.5px)", duration: 0.30, ease: "sine.inOut", force3D: false },
+      0.12
     );
 
-    // Ana TCL logosu %20 daha uzun (0.70s -> 0.84s) ve konum önden akıcı kavisle merkeze oturur
-    tl.fromTo("#tcl-logo-wrap",
-      { x: -45, y: 28 },
-      { x: 0, y: 0, duration: 0.72, ease: "power2.inOut" },
-      0.24
-    );
-    tl.fromTo("#tcl-logo-wrap",
-      { scale: 0.333 },
-      { scale: 1, duration: 0.84, ease: "power2.inOut" },
-      0.24
-    );
-    tl.to({}, { duration: 0.67 }, 1.08);
+    // Ana TCL logosu optik üstel büyüme + sine.inOut ile sarsıntısız merkeze oturur
+    tl.fromTo(introAnim, { uPos: 0 },   { uPos: 1,   duration: 0.83, ease: "sine.inOut" }, 0.24);
+    tl.fromTo(introAnim, { uScale: 0 }, { uScale: 1, duration: 0.97, ease: "sine.inOut" }, 0.24);
+    tl.to({}, { duration: 0.67 }, 1.21);
+
+    window.addEventListener("hf-seek", (event) => {
+      const d = event && event.detail;
+      if (d && typeof d.time === "number") {
+        tl.totalTime(Math.min(d.time, tl.totalDuration()), true);
+      }
+      applyTclIntro();
+    });
 
     window.__timelines = window.__timelines || {};
     window.__timelines["tostock"] = tl;
