@@ -2,10 +2,11 @@
 set -euo pipefail
 
 # ==============================================================================
-# KetraWOS 1 — Tüm 3 Videoyu Üreten Birleşik HyperFrames Betiği (240x240, 60fps)
+# KetraWOS 1 — Gerçek 3D WebGL (Three.js + Lexend TTF) Tüm 3 Videoyu Üreten
+# Birleşik HyperFrames Betiği (240x240, 60fps)
 # Çıktılar:
-#   1) ketrawos-logo-morph-240x240.mp4     ( 8.25s — Kristal <-> Saat Döngüsü)
-#   2) ketrawos-dualboot-ketra-240x240.mp4 ( 9.15s — Dual Boot + Kristal -> 1. Animasyon)
+#   1) ketrawos-logo-morph-240x240.mp4     ( 8.25s — Kristal <-> Saat + 1. Animasyon: Yakın 3D Alt Yay)
+#   2) ketrawos-dualboot-ketra-240x240.mp4 ( 9.15s — Dual Boot TCL Menüsü + Kristal -> 1. Animasyon)
 #   3) ketrawos-dualboot-tcl-240x240.mp4   ( 1.70s — Dual Boot: Kısa TCL)
 # ==============================================================================
 
@@ -33,21 +34,27 @@ if [ "$NODE_MAJOR" -lt 22 ]; then
 fi
 ok "Node.js $(node -v), FFmpeg ve FFprobe hazır."
 
-# 2. HyperFrames Kurulumu
-log "2/6 — HyperFrames kuruluyor ($WORKDIR)..."
-mkdir -p "$WORKDIR" "$MORPH_DIR/assets/fonts" "$KETRA_DIR/assets/fonts" "$TCL_DIR/assets/fonts" "$OUT_DIR"
+# 2. HyperFrames ve Three.js (0.172.0) Kurulumu
+log "2/6 — HyperFrames ve Three.js kuruluyor ($WORKDIR)..."
+mkdir -p \
+  "$WORKDIR" \
+  "$MORPH_DIR/assets/fonts" "$MORPH_DIR/assets/js" "$MORPH_DIR/assets/three" \
+  "$KETRA_DIR/assets/fonts" "$KETRA_DIR/assets/js" "$KETRA_DIR/assets/three" \
+  "$TCL_DIR/assets/fonts"   "$TCL_DIR/assets/js" \
+  "$OUT_DIR"
 cd "$WORKDIR"
 
 if [ ! -f "$WORKDIR/package.json" ]; then
   npm init -y >/dev/null
 fi
 
-npm install --no-fund hyperframes
+npm install --no-fund hyperframes three@0.172.0
 [ -x "$HF_BIN" ] || fail "HyperFrames kurulamadı: $HF_BIN"
-ok "HyperFrames kuruldu."
+[ -d "$WORKDIR/node_modules/three" ] || fail "Three.js 0.172.0 kurulamadı."
+ok "HyperFrames ve Three.js 0.172.0 kuruldu."
 
-# 3. Güvenlik, Ortam ve Lexend Font Doğrulaması
-log "3/6 — Güvenlik, ortam ve Lexend font doğrulaması yapılıyor..."
+# 3. Güvenlik, Ortam, Three.js, GSAP ve Lexend Font Hazırlığı
+log "3/6 — Güvenlik, ortam, Three.js modülleri, GSAP ve Lexend fontları doğrulanıyor..."
 npm audit --audit-level=critical
 ok "npm audit (critical) temiz."
 
@@ -69,13 +76,43 @@ node -e '
 ' "$DOCTOR_JSON"
 ok "FFmpeg, FFprobe ve sandboxed Chrome doğrulandı."
 
+# GSAP 3.14.2 + Lexend 700 (WOFF2) + Lexend ExtraBold 800 (TTF/WOFF) indirip yerelleştir
 node -e '
   const fs = require("fs");
   const path = require("path");
   const { createHash } = require("crypto");
-  const targets = process.argv.slice(1);
+
+  const [morphDir, ketraDir, tclDir] = process.argv.slice(1);
+
+  function writeAll(relPath, buf) {
+    for (const dir of [morphDir, ketraDir, tclDir]) {
+      const out = path.join(dir, relPath);
+      fs.mkdirSync(path.dirname(out), { recursive: true });
+      fs.writeFileSync(out, buf);
+    }
+  }
+
+  function isValidTtfOrWoff(buf) {
+    if (!buf || buf.length < 16) return false;
+    const tag4 = buf.subarray(0, 4).toString("ascii");
+    const hex4 = buf.subarray(0, 4).toString("hex");
+    return hex4 === "00010000" || tag4 === "true" || tag4 === "OTTO" || tag4 === "wOFF";
+  }
+
+  async function fetchGoogleFontsCssFont(cssUrl, ua, extRegex) {
+    const res = await fetch(cssUrl, { headers: { "User-Agent": ua } });
+    if (!res.ok) throw new Error("CSS HTTP " + res.status);
+    const cssText = await res.text();
+    const matches = [...cssText.matchAll(extRegex)];
+    if (!matches.length) throw new Error("CSS içinde font URL bulunamadı");
+    const fontUrl = matches[matches.length - 1][1];
+    const fRes = await fetch(fontUrl);
+    if (!fRes.ok) throw new Error("Font HTTP " + fRes.status);
+    return Buffer.from(await fRes.arrayBuffer());
+  }
 
   (async () => {
+    // 1) GSAP 3.14.2
     const gsapUrl = "https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js";
     const gRes = await fetch(gsapUrl);
     if (!gRes.ok) throw new Error("GSAP HTTP " + gRes.status);
@@ -84,83 +121,160 @@ node -e '
       throw new Error("Beklenmeyen GSAP içeriği");
     }
     console.log("GSAP SHA-256: " + createHash("sha256").update(gBody).digest("hex"));
+    writeAll("assets/js/gsap.min.js", Buffer.from(gBody, "utf8"));
 
-    const cssUrl = "https://fonts.googleapis.com/css2?family=Lexend:wght@700&display=swap";
-    const cRes = await fetch(cssUrl, {
-      headers: {
-        "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36"
-      }
-    });
-    if (!cRes.ok) throw new Error("Lexend CSS HTTP " + cRes.status);
-    const cssText = await cRes.text();
-    const matches = [...cssText.matchAll(/url\((https:\/\/fonts\.gstatic\.com\/[^)]+\.woff2)\)/g)];
-    if (!matches.length) throw new Error("Lexend woff2 adresi bulunamadı");
-    const fontUrl = matches[matches.length - 1][1];
-
-    const fRes = await fetch(fontUrl);
-    if (!fRes.ok) throw new Error("Lexend WOFF2 HTTP " + fRes.status);
-    const buf = Buffer.from(await fRes.arrayBuffer());
-    if (buf.subarray(0, 4).toString("ascii") !== "wOF2") {
+    // 2) Lexend 700 WOFF2 (Dual Boot menü yazıları için)
+    const woff2Buf = await fetchGoogleFontsCssFont(
+      "https://fonts.googleapis.com/css2?family=Lexend:wght@700&display=swap",
+      "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36",
+      /url\((https:\/\/fonts\.gstatic\.com\/[^)]+\.woff2)\)/g
+    );
+    if (woff2Buf.subarray(0, 4).toString("ascii") !== "wOF2") {
       throw new Error("Geçersiz WOFF2 font başlığı");
     }
-    for (const out of targets) {
-      fs.mkdirSync(path.dirname(out), { recursive: true });
-      fs.writeFileSync(out, buf);
+    writeAll("assets/fonts/lexend.woff2", woff2Buf);
+    console.log("Lexend 700 woff2 doğrulandı (" + woff2Buf.length + " bayt).");
+
+    // 3) Lexend ExtraBold 800 TTF/WOFF (Three.js TTFLoader 3D geometri için)
+    let ttfBuf = null;
+    const ttfCandidates = [
+      async () => {
+        const r = await fetch("https://cdn.jsdelivr.net/gh/googlefonts/lexend@main/fonts/lexend/ttf/Lexend-ExtraBold.ttf");
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        return Buffer.from(await r.arrayBuffer());
+      },
+      async () => fetchGoogleFontsCssFont(
+        "https://fonts.googleapis.com/css2?family=Lexend:wght@800&display=swap",
+        "curl/8.5.0",
+        /url\((https:\/\/fonts\.gstatic\.com\/[^)]+\.(?:ttf|otf))\)/g
+      ),
+      async () => {
+        const r = await fetch("https://cdn.jsdelivr.net/npm/@fontsource/lexend@5.3.0/files/lexend-latin-800-normal.woff");
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        return Buffer.from(await r.arrayBuffer());
+      },
+      async () => {
+        const r = await fetch("https://cdn.jsdelivr.net/gh/googlefonts/lexend@main/fonts/lexend/ttf/Lexend-Bold.ttf");
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        return Buffer.from(await r.arrayBuffer());
+      }
+    ];
+
+    for (const getFont of ttfCandidates) {
+      try {
+        const cand = await getFont();
+        if (isValidTtfOrWoff(cand)) {
+          ttfBuf = cand;
+          break;
+        }
+      } catch (_) {}
     }
-    console.log("Lexend 700 woff2 doğrulandı (" + buf.length + " bayt).");
+    if (!ttfBuf) throw new Error("Lexend ExtraBold TTF/WOFF indirilemedi.");
+
+    for (const dir of [morphDir, ketraDir]) {
+      const out = path.join(dir, "assets/fonts/Lexend-ExtraBold.ttf");
+      fs.mkdirSync(path.dirname(out), { recursive: true });
+      fs.writeFileSync(out, ttfBuf);
+    }
+    console.log("Lexend ExtraBold 800 TTF/WOFF doğrulandı (" + ttfBuf.length + " bayt, SHA-256: " + createHash("sha256").update(ttfBuf).digest("hex").slice(0, 16) + "...).");
   })().catch((err) => {
     console.error("Varlık doğrulama hatası:", err.message);
     process.exit(1);
   });
-' "$MORPH_DIR/assets/fonts/lexend.woff2" "$KETRA_DIR/assets/fonts/lexend.woff2" "$TCL_DIR/assets/fonts/lexend.woff2"
-ok "GSAP ve Lexend fontu güvenle doğrulandı."
+' "$MORPH_DIR" "$KETRA_DIR" "$TCL_DIR"
+
+# Three.js 0.172.0 modüllerini node_modules/three içinden proje klasörlerine yerelleştir
+node -e '
+  const fs = require("fs");
+  const path = require("path");
+
+  const [threeRoot, morphDir, ketraDir] = process.argv.slice(1);
+  const entries = [
+    "build/three.module.js",
+    "examples/jsm/loaders/TTFLoader.js",
+    "examples/jsm/loaders/FontLoader.js",
+    "examples/jsm/geometries/TextGeometry.js"
+  ];
+  const extraFiles = [
+    "examples/fonts/helvetiker_bold.typeface.json"
+  ];
+
+  const visited = new Set();
+  const queue = [...entries];
+  const importRe = /(?:^|[;\r\n])\s*(?:import|export)\s+(?:[^;"\x27\r\n]*(?:\r?\n[^;"\x27\r\n]*)*?\s+from\s+)?["\x27](\.[^"\x27\r\n]+\.m?js)["\x27]|import\s*\(\s*["\x27](\.[^"\x27\r\n]+\.m?js)["\x27]\s*\)/g;
+
+  while (queue.length) {
+    const rel = queue.shift().replace(/\\/g, "/");
+    if (visited.has(rel)) continue;
+    const abs = path.join(threeRoot, rel);
+    if (!fs.existsSync(abs)) {
+      throw new Error("Eksik Three.js dosyası: " + abs);
+    }
+    visited.add(rel);
+    const code = fs.readFileSync(abs, "utf8");
+    importRe.lastIndex = 0;
+    let m;
+    while ((m = importRe.exec(code)) !== null) {
+      const spec = m[1] || m[2];
+      if (!spec) continue;
+      const nextRel = path.posix.normalize(path.posix.join(path.posix.dirname(rel), spec));
+      if (!visited.has(nextRel) && fs.existsSync(path.join(threeRoot, nextRel))) {
+        queue.push(nextRel);
+      }
+    }
+  }
+
+  for (const extra of extraFiles) {
+    if (fs.existsSync(path.join(threeRoot, extra))) visited.add(extra);
+  }
+
+  for (const targetProject of [morphDir, ketraDir]) {
+    for (const rel of visited) {
+      const src = path.join(threeRoot, rel);
+      const dst = path.join(targetProject, "assets/three", rel);
+      fs.mkdirSync(path.dirname(dst), { recursive: true });
+      fs.copyFileSync(src, dst);
+    }
+  }
+  console.log("Three.js yerel modül sayısı: " + visited.size);
+' "$WORKDIR/node_modules/three" "$MORPH_DIR" "$KETRA_DIR"
+ok "GSAP, Three.js modülleri ve Lexend fontları güvenle yerelleştirildi."
 
 # 4. Tüm 3 Kompozisyon Dosyasını Oluşturma
 log "4/6 — 3 video projesi oluşturuluyor..."
 
-# --- PROJE 1: Logo Dönüşüm Döngüsü (8.25s) ---
+# --- PROJE 1: Gerçek 3D WebGL Logo Dönüşüm Döngüsü — 1. Animasyon (#1 Yakın 3D Alt Yay, 8.25s) ---
 cat <<'EOF' > "$MORPH_DIR/index.html"
 <!doctype html>
 <html lang="tr">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=240, height=240" />
-  <title>KetraWOS 1 — Logo Morph Loop 8.25s (240x240)</title>
-  <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
-  <style>
-    @font-face {
-      font-family: "Lexend";
-      src: url("assets/fonts/lexend.woff2") format("woff2");
-      font-weight: 700;
-      font-style: normal;
+  <title>KetraWOS 1 — Gerçek 3D WebGL Logo Morph 8.25s (240x240)</title>
+  <script src="assets/js/gsap.min.js"></script>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./assets/three/build/three.module.js",
+        "three/addons/": "./assets/three/examples/jsm/"
+      }
     }
+  </script>
+  <style>
     * { box-sizing: border-box; }
     html, body { margin: 0; padding: 0; width: 240px; height: 240px; overflow: hidden; background: #000000; }
-    #root { position: relative; width: 100%; height: 100%; overflow: hidden; background: #000000; font-family: "Lexend", sans-serif; }
-    .clip { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
-    #morph-stage { position: relative; width: 240px; height: 240px; perspective: 100px; perspective-origin: 50% 47.5%; }
-    #brand-row {
-      position: absolute; left: 50%; top: 0; width: 73.92px; height: 15.12px;
-      margin-left: -36.96px; margin-top: -7.56px;
-      display: flex; align-items: center; justify-content: center; gap: 4.2px;
-      pointer-events: none; transform-origin: 50% 50%; backface-visibility: visible;
-      white-space: nowrap; opacity: 0; z-index: 1;
-    }
+    #root { position: relative; width: 100%; height: 100%; overflow: hidden; background: #000000; }
+    .clip { position: absolute; inset: 0; width: 240px; height: 240px; }
+    #scene-3d { position: relative; width: 240px; height: 240px; background: #000000; }
+    #gl-3d { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
     #logo-wrap { position: absolute; inset: 0; width: 240px; height: 240px; pointer-events: none; z-index: 2; }
     #logo-svg { position: absolute; inset: 0; width: 240px; height: 240px; pointer-events: none; }
-    #ketra-word { display: inline-block; font-family: "Lexend", sans-serif; font-weight: 700; font-size: 10.92px; line-height: 1; letter-spacing: -0.01em; color: #ffffff; }
-    #ver-badge { display: inline-block; width: 8.4px; font-family: "Lexend", sans-serif; font-weight: 700; font-size: 10.92px; line-height: 1; text-align: center; color: #ffffff; }
   </style>
 </head>
 <body>
   <div id="root" data-composition-id="ketrawos-logo-morph" data-start="0" data-duration="8.25" data-width="240" data-height="240">
     <section id="morph-clip" class="clip" data-start="0" data-duration="8.25" data-track-index="1">
-      <div id="morph-stage">
-        <div id="brand-row">
-          <span id="ketra-word">KetraWOS</span>
-          <span id="ver-badge">1</span>
-        </div>
-
+      <div id="scene-3d">
         <div id="logo-wrap">
           <svg id="logo-svg" viewBox="0 0 240 240" width="240" height="240">
             <g id="hand-lb-group">
@@ -182,7 +296,15 @@ cat <<'EOF' > "$MORPH_DIR/index.html"
       </div>
     </section>
   </div>
-  <script>
+
+  <script type="module">
+    import * as THREE from "three";
+    import { TTFLoader } from "three/addons/loaders/TTFLoader.js";
+    import { Font, FontLoader } from "three/addons/loaders/FontLoader.js";
+    import { TextGeometry } from "three/addons/geometries/TextGeometry.js";
+
+    const COMP_ID = "ketrawos-logo-morph";
+
     const SHAPES = {
       topDarkOrig:  "M 98.0,100.0 L 98.0,60.0 L 120.0,38.0 L 142.0,60.0 L 142.0,100.0 Z",
       topDarkHand:  "M 115.50,102.00 L 115.50,32.50 L 120.00,28.00 L 124.50,32.50 L 124.50,102.00 Z",
@@ -198,59 +320,248 @@ cat <<'EOF' > "$MORPH_DIR/index.html"
       rbLightHand:  "M 133.65,118.36 L 181.07,145.74 L 182.19,149.90 L 178.02,151.02 L 130.60,123.64 Z"
     };
 
-    const TEXT_WAYPOINTS = [
-      [0.00, 114.0, -38.0, -92.0],
-      [0.25, 152.0, -28.0, -56.0],
-      [0.50, 178.0, -10.0, -28.0],
-      [0.75, 192.0,  +7.0, -10.0],
-      [1.00, 195.5, +16.0,   0.0]
-    ];
+    // #1 — Yakın 3D Alt Yay
+    const CFG = {
+      mode: "orbit3d",
+      startY: 114,
+      startZ: -38,
+      endZ: 16,
+      rx0: -92,
+      ry0: 0,
+      rz0: 0,
+      perspD: 100,
+      sc0: 1.00,
+      inStart: 0.80,
+      inDur: 1.95,
+      blur0: 0,
+      ls0: -0.01,
+      depth3d: 4.6,
+      ease: "power1.inOut"
+    };
 
-    function evalCatmullRom(u) {
+    const scene3d = document.getElementById("scene-3d");
+    const glCanvas = document.createElement("canvas");
+    glCanvas.id = "gl-3d";
+    scene3d.prepend(glCanvas);
+
+    const renderer = new THREE.WebGLRenderer({
+      canvas: glCanvas,
+      alpha: true,
+      antialias: true,
+      preserveDrawingBuffer: true,
+      powerPreference: "high-performance"
+    });
+    renderer.setClearColor(0x000000, 0);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.18;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(240, 240, false);
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(45, 1, 1, 2000);
+    camera.fov = (2 * Math.atan(120 / CFG.perspD) * 180) / Math.PI;
+    camera.position.set(0, 0, CFG.perspD);
+    camera.setViewOffset(240, 240, 0, 6, 240, 240);
+    camera.updateProjectionMatrix();
+
+    scene.add(new THREE.AmbientLight(0xdce6f5, 0.75));
+    const keyLight = new THREE.DirectionalLight(0xffffff, 2.75);
+    keyLight.position.set(-48, 88, 115);
+    scene.add(keyLight);
+
+    const fillLight = new THREE.DirectionalLight(0x9ec5ff, 1.05);
+    fillLight.position.set(65, 25, 70);
+    scene.add(fillLight);
+
+    const rimLight = new THREE.DirectionalLight(0xff80b0, 0.90);
+    rimLight.position.set(55, -55, 28);
+    scene.add(rimLight);
+
+    const frontMat = new THREE.MeshPhysicalMaterial({
+      color: 0xffffff,
+      emissive: 0xdbe3ef,
+      emissiveIntensity: 0.35,
+      roughness: 0.18,
+      metalness: 0.06,
+      clearcoat: 0.35,
+      clearcoatRoughness: 0.16
+    });
+    const sideMat = new THREE.MeshStandardMaterial({
+      color: 0xa8b4c8,
+      emissive: 0x3b475c,
+      emissiveIntensity: 0.42,
+      roughness: 0.22,
+      metalness: 0.48
+    });
+
+    const textGroup = new THREE.Group();
+    const fitGroup = new THREE.Group();
+    textGroup.add(fitGroup);
+    scene.add(textGroup);
+
+    const charEntries = [];
+    let threeReady = false;
+    let baseTextWidth = 86;
+    const BASE_GEO_DEPTH = 3.2;
+
+    async function loadLexendFont() {
+      const ttfLoader = new TTFLoader();
+      try {
+        const data = await ttfLoader.loadAsync("./assets/fonts/Lexend-ExtraBold.ttf");
+        return new Font(data);
+      } catch (_) {
+        const fl = new FontLoader();
+        return await fl.loadAsync("./assets/three/examples/fonts/helvetiker_bold.typeface.json");
+      }
+    }
+
+    function build3DTextMeshes(font) {
+      const BUILD_SIZE = 10.0;
+      const BEVEL_T = 0.54;
+      const BEVEL_S = 0.30;
+      const scaleFactor = BUILD_SIZE / font.data.resolution;
+      const chars = "KetraWOS 1".split("");
+      let cursorX = 0;
+
+      const temp = [];
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+
+      for (const ch of chars) {
+        if (ch === " ") {
+          const sp = ((font.data.glyphs[" "] && font.data.glyphs[" "].ha) || 300) * scaleFactor;
+          cursorX += sp + 1.35;
+          continue;
+        }
+        const geo = new TextGeometry(ch, {
+          font: font,
+          size: BUILD_SIZE,
+          depth: BASE_GEO_DEPTH,
+          curveSegments: 10,
+          bevelEnabled: true,
+          bevelThickness: BEVEL_T,
+          bevelSize: BEVEL_S,
+          bevelSegments: 5
+        });
+        geo.translate(0, 0, -(BASE_GEO_DEPTH + BEVEL_T));
+        geo.computeBoundingBox();
+        const bb = geo.boundingBox;
+
+        const mFront = frontMat.clone();
+        const mSide  = sideMat.clone();
+        const mesh = new THREE.Mesh(geo, [mFront, mSide]);
+        mesh.position.x = cursorX;
+        fitGroup.add(mesh);
+
+        minX = Math.min(minX, cursorX + bb.min.x);
+        maxX = Math.max(maxX, cursorX + bb.max.x);
+        minY = Math.min(minY, bb.min.y);
+        maxY = Math.max(maxY, bb.max.y);
+
+        temp.push({ mesh, mFront, mSide, rawX: cursorX });
+        const adv = ((font.data.glyphs[ch] && font.data.glyphs[ch].ha) || 600) * scaleFactor;
+        cursorX += adv;
+      }
+
+      baseTextWidth = Math.max(1, maxX - minX);
+      const cx = (minX + maxX) / 2;
+      const cy = (minY + maxY) / 2;
+
+      temp.forEach((item, idx) => {
+        item.baseX = item.rawX - cx;
+        item.baseY = -cy;
+        item.index = idx;
+        item.mesh.position.set(item.baseX, item.baseY, 0);
+        charEntries.push(item);
+      });
+
+      threeReady = true;
+      updateTextStyle();
+    }
+
+    function evalOrbitWaypoints(u) {
+      const D = CFG.perspD;
+      const endY = 114 + (211 - 114) * ((D - CFG.endZ) / D);
+      const wps = [
+        [0.00, CFG.startY, CFG.startZ, CFG.rx0, CFG.ry0, CFG.rz0, CFG.sc0],
+        [0.25, CFG.startY + (endY - CFG.startY) * 0.46, CFG.startZ * 0.72 + CFG.endZ * 0.12, CFG.rx0 * 0.61, CFG.ry0 * 0.70, CFG.rz0 * 0.70, CFG.sc0 + (1 - CFG.sc0) * 0.35],
+        [0.50, CFG.startY + (endY - CFG.startY) * 0.78, CFG.startZ * 0.25 + CFG.endZ * 0.45, CFG.rx0 * 0.30, CFG.ry0 * 0.38, CFG.rz0 * 0.38, CFG.sc0 + (1 - CFG.sc0) * 0.70],
+        [0.75, CFG.startY + (endY - CFG.startY) * 0.92, CFG.endZ * 0.65, CFG.rx0 * 0.16, CFG.ry0 * 0.16, CFG.rz0 * 0.16, CFG.sc0 + (1 - CFG.sc0) * 0.90],
+        [1.00, endY, CFG.endZ, 0, 0, 0, 1.00]
+      ];
       const clamped = Math.max(0, Math.min(1, u));
-      for (let i = 0; i < TEXT_WAYPOINTS.length - 1; i++) {
-        const w1 = TEXT_WAYPOINTS[i];
-        const w2 = TEXT_WAYPOINTS[i + 1];
-        if (clamped <= w2[0] || i === TEXT_WAYPOINTS.length - 2) {
+      for (let i = 0; i < wps.length - 1; i++) {
+        const w1 = wps[i], w2 = wps[i + 1];
+        if (clamped <= w2[0] || i === wps.length - 2) {
           const span = w2[0] - w1[0];
           const t = span > 0 ? (clamped - w1[0]) / span : 0;
-          const w0 = TEXT_WAYPOINTS[Math.max(0, i - 1)];
-          const w3 = TEXT_WAYPOINTS[Math.min(TEXT_WAYPOINTS.length - 1, i + 2)];
-          const t2 = t * t;
-          const t3 = t2 * t;
-          const out = [0, 0, 0];
-          for (let k = 1; k <= 3; k++) {
+          const w0 = wps[Math.max(0, i - 1)];
+          const w3 = wps[Math.min(wps.length - 1, i + 2)];
+          const t2 = t * t, t3 = t2 * t;
+          const out = [0, 0, 0, 0, 0, 0];
+          for (let k = 1; k <= 6; k++) {
             const p0 = w0[k], p1 = w1[k], p2 = w2[k], p3 = w3[k];
-            out[k - 1] = 0.5 * (
-              (2 * p1) +
-              (-p0 + p2) * t +
-              (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 +
-              (-p0 + 3 * p1 - 3 * p2 + p3) * t3
-            );
+            out[k - 1] = 0.5 * ((2 * p1) + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (-p0 + 3 * p1 - 3 * p2 + p3) * t3);
           }
           return out;
         }
       }
-      return [195.5, 16, 0];
+      return [endY, CFG.endZ, 0, 0, 0, 1];
     }
 
-    const brandRow = document.getElementById("brand-row");
     const textAnim = { uIn: 0, uOut: 0 };
 
-    function updateText3D() {
-      const u = Math.max(0, Math.min(1, textAnim.uIn - textAnim.uOut));
-      const [yc, zc, rx] = evalCatmullRom(u);
-      const op = Math.max(0, Math.min(1, (u - 0.10) / 0.16));
+    function updateTextStyle(uOverride = null) {
+      if (!threeReady) return;
 
-      brandRow.style.transform =
-        `translate3d(0px, ${yc.toFixed(2)}px, ${zc.toFixed(2)}px) rotateX(${rx.toFixed(2)}deg)`;
-      brandRow.style.opacity = op.toFixed(3);
-      brandRow.style.zIndex = zc < 0 ? "1" : "3";
+      const u = uOverride !== null ? uOverride : Math.max(0, Math.min(1, textAnim.uIn - textAnim.uOut));
+      const D = CFG.perspD;
+      const invP = (D - CFG.endZ) / D;
+      const normScale = (88.0 * invP) / baseTextWidth;
+      fitGroup.scale.set(normScale, normScale, 1);
+
+      const n = charEntries.length;
+      const mid = (n - 1) / 2;
+      const ls = Math.abs(CFG.ls0 - (-0.01)) > 0.005 ? CFG.ls0 * (1 - u) : 0;
+      const lsSpread = ls * 13.0;
+
+      const settleRaw = Math.max(0, Math.min(1, (u - 0.62) / 0.38));
+      const settleEase = settleRaw * settleRaw * (3 - 2 * settleRaw);
+      const activeDepth = CFG.depth3d * (1 - 0.66 * settleEase);
+      const zScale = Math.max(0.02, activeDepth * invP / (BASE_GEO_DEPTH + 1.08));
+
+      charEntries.forEach((c, i) => {
+        c.mesh.position.set(c.baseX + (i - mid) * lsSpread, c.baseY, 0);
+        c.mesh.rotation.set(0, 0, 0);
+        c.mesh.scale.set(1, 1, zScale);
+        c.mesh.visible = true;
+      });
+
+      const [yc, zc, rx, ry, rz, sc] = evalOrbitWaypoints(u);
+      const op = Math.max(0, Math.min(1, (u - 0.12) / 0.15));
+
+      const tr = op < 0.995;
+      charEntries.forEach((c) => {
+        c.mFront.transparent = tr; c.mFront.depthWrite = !tr; c.mFront.opacity = op;
+        c.mSide.transparent  = tr; c.mSide.depthWrite  = !tr; c.mSide.opacity  = op;
+      });
+
+      textGroup.visible = op > 0.01;
+      textGroup.position.set(0, -(yc - 114), zc);
+      textGroup.rotation.set(
+        THREE.MathUtils.degToRad(-rx),
+        THREE.MathUtils.degToRad(ry),
+        THREE.MathUtils.degToRad(-rz),
+        "XYZ"
+      );
+      textGroup.scale.set(sc, sc, sc);
+
+      glCanvas.style.zIndex = zc < 0 ? "1" : "3";
+      renderer.render(scene, camera);
     }
 
-    updateText3D();
+    gsap.set(["#hand-lb-group", "#hand-rb-group", "#hand-top-group"], { rotation: 0, svgOrigin: "120 114" });
 
-    const tl = gsap.timeline({ paused: true, onUpdate: updateText3D });
+    const tl = gsap.timeline({ paused: true, onUpdate: () => updateTextStyle() });
 
     const MORPH_IN = 2.73;
     tl.fromTo("#top-dark",  { attr: { d: SHAPES.topDarkOrig } },  { attr: { d: SHAPES.topDarkHand },  duration: MORPH_IN, ease: "sine.inOut" }, 0);
@@ -259,10 +570,10 @@ cat <<'EOF' > "$MORPH_DIR/index.html"
     tl.fromTo("#lb-light",  { attr: { d: SHAPES.lbLightOrig } },  { attr: { d: SHAPES.lbLightHand },  duration: MORPH_IN, ease: "sine.inOut" }, 0);
     tl.fromTo("#rb-dark",   { attr: { d: SHAPES.rbDarkOrig } },   { attr: { d: SHAPES.rbDarkHand },   duration: MORPH_IN, ease: "sine.inOut" }, 0);
     tl.fromTo("#rb-light",  { attr: { d: SHAPES.rbLightOrig } },  { attr: { d: SHAPES.rbLightHand },  duration: MORPH_IN, ease: "sine.inOut" }, 0);
-    tl.fromTo("#center-dot-outer", { attr: { r: 34.6 } }, { attr: { r: 19.35 }, duration: MORPH_IN, ease: "sine.inOut" }, 0);
-    tl.fromTo("#center-dot-inner", { attr: { r: 28.4 } }, { attr: { r: 15.75 }, duration: MORPH_IN, ease: "sine.inOut" }, 0);
+    tl.fromTo("#center-dot-outer", { attr: { r: 34.6 } }, { attr: { r: 17.42 }, duration: MORPH_IN, ease: "sine.inOut" }, 0);
+    tl.fromTo("#center-dot-inner", { attr: { r: 28.4 } }, { attr: { r: 14.18 }, duration: MORPH_IN, ease: "sine.inOut" }, 0);
 
-    tl.fromTo(textAnim, { uIn: 0 }, { uIn: 1, duration: 2.15, ease: "power1.inOut" }, 0.80);
+    tl.fromTo(textAnim, { uIn: 0 }, { uIn: 1, duration: CFG.inDur, ease: CFG.ease }, CFG.inStart);
 
     const SPIN_START = 0.73;
     const T1 = 3.33, T2 = 1.12, T3 = 2.80;
@@ -285,34 +596,73 @@ cat <<'EOF' > "$MORPH_DIR/index.html"
     const revShapeStart = SPIN_START + T1 + T2; // 5.18s
     const MORPH_OUT = 2.90;
 
-    tl.fromTo(textAnim, { uOut: 0 }, { uOut: 1, duration: 2.05, ease: "power1.inOut" }, revShapeStart);
+    tl.fromTo(textAnim, { uOut: 0 }, { uOut: 1, duration: Math.min(2.10, CFG.inDur), ease: CFG.ease, immediateRender: false }, revShapeStart);
 
-    tl.to("#top-dark",  { attr: { d: SHAPES.topDarkOrig },  duration: MORPH_OUT, ease: "sine.inOut" }, revShapeStart);
-    tl.to("#top-light", { attr: { d: SHAPES.topLightOrig }, duration: MORPH_OUT, ease: "sine.inOut" }, revShapeStart);
-    tl.to("#lb-dark",   { attr: { d: SHAPES.lbDarkOrig },   duration: MORPH_OUT, ease: "sine.inOut" }, revShapeStart);
-    tl.to("#lb-light",  { attr: { d: SHAPES.lbLightOrig },  duration: MORPH_OUT, ease: "sine.inOut" }, revShapeStart);
-    tl.to("#rb-dark",   { attr: { d: SHAPES.rbDarkOrig },   duration: MORPH_OUT, ease: "sine.inOut" }, revShapeStart);
-    tl.to("#rb-light",  { attr: { d: SHAPES.rbLightOrig },  duration: MORPH_OUT, ease: "sine.inOut" }, revShapeStart);
-    tl.to("#center-dot-outer", { attr: { r: 34.6 }, duration: MORPH_OUT, ease: "sine.inOut" }, revShapeStart);
-    tl.to("#center-dot-inner", { attr: { r: 28.4 }, duration: MORPH_OUT, ease: "sine.inOut" }, revShapeStart);
+    tl.fromTo("#top-dark",  { attr: { d: SHAPES.topDarkHand } },  { attr: { d: SHAPES.topDarkOrig },  duration: MORPH_OUT, ease: "sine.inOut", immediateRender: false }, revShapeStart);
+    tl.fromTo("#top-light", { attr: { d: SHAPES.topLightHand } }, { attr: { d: SHAPES.topLightOrig }, duration: MORPH_OUT, ease: "sine.inOut", immediateRender: false }, revShapeStart);
+    tl.fromTo("#lb-dark",   { attr: { d: SHAPES.lbDarkHand } },   { attr: { d: SHAPES.lbDarkOrig },   duration: MORPH_OUT, ease: "sine.inOut", immediateRender: false }, revShapeStart);
+    tl.fromTo("#lb-light",  { attr: { d: SHAPES.lbLightHand } },  { attr: { d: SHAPES.lbLightOrig },  duration: MORPH_OUT, ease: "sine.inOut", immediateRender: false }, revShapeStart);
+    tl.fromTo("#rb-dark",   { attr: { d: SHAPES.rbDarkHand } },   { attr: { d: SHAPES.rbDarkOrig },   duration: MORPH_OUT, ease: "sine.inOut", immediateRender: false }, revShapeStart);
+    tl.fromTo("#rb-light",  { attr: { d: SHAPES.rbLightHand } },  { attr: { d: SHAPES.rbLightOrig },  duration: MORPH_OUT, ease: "sine.inOut", immediateRender: false }, revShapeStart);
+    tl.fromTo("#center-dot-outer", { attr: { r: 17.42 } }, { attr: { r: 34.6 }, duration: MORPH_OUT, ease: "sine.inOut", immediateRender: false }, revShapeStart);
+    tl.fromTo("#center-dot-inner", { attr: { r: 14.18 } }, { attr: { r: 28.4 }, duration: MORPH_OUT, ease: "sine.inOut", immediateRender: false }, revShapeStart);
     tl.to({}, { duration: 0.17 }, revShapeStart + MORPH_OUT);
 
+    window.addEventListener("hf-seek", (event) => {
+      const d = event && event.detail;
+      if (d && typeof d.time === "number") {
+        tl.totalTime(Math.min(d.time, tl.totalDuration()), true);
+      }
+      updateTextStyle();
+    });
+
     window.__timelines = window.__timelines || {};
-    window.__timelines["ketrawos-logo-morph"] = tl;
+    window.__timelines[COMP_ID] = tl;
+
+    async function warmGpu() {
+      if (typeof renderer.compileAsync === "function") {
+        try { await renderer.compileAsync(scene, camera); } catch (_) {}
+      }
+      for (const u of [0.18, 0.55, 0.88]) {
+        updateTextStyle(u);
+      }
+      updateTextStyle();
+      const gl = renderer.getContext();
+      if (gl && typeof gl.finish === "function") gl.finish();
+    }
+
+    window.__hf = window.__hf || {};
+    window.__hf.buildReady = window.__hf.buildReady || {};
+    window.__hf.buildReady[COMP_ID] = (
+      document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()
+    )
+      .then(() => loadLexendFont())
+      .then((font) => {
+        build3DTextMeshes(font);
+        return warmGpu();
+      });
   </script>
 </body>
 </html>
 EOF
 
-# --- PROJE 2: Dual Boot -> Kristal Logo Gelişi + 1. Animasyonun Aynısı (9.15s) ---
+# --- PROJE 2: Dual Boot TCL Menüsü -> Kristal Logo Gelişi + Gerçek 3D WebGL 1. Animasyon (9.15s) ---
 cat <<'EOF' > "$KETRA_DIR/index.html"
 <!doctype html>
 <html lang="tr">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=240, height=240" />
-  <title>KetraWOS 1 — Dual Boot 9.15s (240x240)</title>
-  <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+  <title>KetraWOS 1 — Gerçek 3D WebGL Dual Boot 9.15s (240x240)</title>
+  <script src="assets/js/gsap.min.js"></script>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./assets/three/build/three.module.js",
+        "three/addons/": "./assets/three/examples/jsm/"
+      }
+    }
+  </script>
   <style>
     @font-face {
       font-family: "Lexend";
@@ -323,15 +673,9 @@ cat <<'EOF' > "$KETRA_DIR/index.html"
     * { box-sizing: border-box; }
     html, body { margin: 0; padding: 0; width: 240px; height: 240px; overflow: hidden; background: #000000; }
     #root { position: relative; width: 100%; height: 100%; overflow: hidden; background: #000000; font-family: "Lexend", sans-serif; }
-    .clip { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
-    #dualboot-stage { position: relative; width: 240px; height: 240px; perspective: 100px; perspective-origin: 50% 47.5%; }
-    #brand-row {
-      position: absolute; left: 50%; top: 0; width: 73.92px; height: 15.12px;
-      margin-left: -36.96px; margin-top: -7.56px;
-      display: flex; align-items: center; justify-content: center; gap: 4.2px;
-      pointer-events: none; transform-origin: 50% 50%; backface-visibility: visible;
-      white-space: nowrap; opacity: 0; z-index: 1;
-    }
+    .clip { position: absolute; inset: 0; width: 240px; height: 240px; }
+    #scene-3d { position: relative; width: 240px; height: 240px; background: #000000; }
+    #gl-3d { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
     #logo-wrap { position: absolute; inset: 0; width: 240px; height: 240px; pointer-events: none; z-index: 2; }
     #logo-svg { position: absolute; inset: 0; width: 240px; height: 240px; pointer-events: none; }
     #ketra-menu-row { position: absolute; top: 76px; left: 104px; height: 20px; display: flex; align-items: center; gap: 5px; pointer-events: none; z-index: 4; }
@@ -339,19 +683,12 @@ cat <<'EOF' > "$KETRA_DIR/index.html"
     #ketra-menu-ver { font-family: "Lexend", sans-serif; font-weight: 700; font-size: 12px; line-height: 1; color: #ffffff; }
     #row-tcl { position: absolute; top: 138px; left: 0; width: 240px; height: 20px; display: flex; align-items: center; justify-content: center; gap: 8px; pointer-events: none; z-index: 4; }
     #tcl-label { width: 82px; font-family: "Lexend", sans-serif; font-weight: 700; font-size: 12px; line-height: 1; color: #e5e7eb; white-space: nowrap; }
-    #ketra-word { display: inline-block; font-family: "Lexend", sans-serif; font-weight: 700; font-size: 10.92px; line-height: 1; letter-spacing: -0.01em; color: #ffffff; }
-    #ver-badge { display: inline-block; width: 8.4px; font-family: "Lexend", sans-serif; font-weight: 700; font-size: 10.92px; line-height: 1; text-align: center; color: #ffffff; }
   </style>
 </head>
 <body>
   <div id="root" data-composition-id="ketrawos-dualboot-ketra" data-start="0" data-duration="9.15" data-width="240" data-height="240">
     <section id="dualboot-clip" class="clip" data-start="0" data-duration="9.15" data-track-index="1">
-      <div id="dualboot-stage">
-        <div id="brand-row">
-          <span id="ketra-word">KetraWOS</span>
-          <span id="ver-badge">1</span>
-        </div>
-
+      <div id="scene-3d">
         <div id="logo-wrap">
           <svg id="logo-svg" viewBox="0 0 240 240" width="240" height="240">
             <g id="hand-lb-group">
@@ -387,7 +724,15 @@ cat <<'EOF' > "$KETRA_DIR/index.html"
       </div>
     </section>
   </div>
-  <script>
+
+  <script type="module">
+    import * as THREE from "three";
+    import { TTFLoader } from "three/addons/loaders/TTFLoader.js";
+    import { Font, FontLoader } from "three/addons/loaders/FontLoader.js";
+    import { TextGeometry } from "three/addons/geometries/TextGeometry.js";
+
+    const COMP_ID = "ketrawos-dualboot-ketra";
+
     const SHAPES = {
       topDarkOrig:  "M 98.0,100.0 L 98.0,60.0 L 120.0,38.0 L 142.0,60.0 L 142.0,100.0 Z",
       topDarkHand:  "M 115.50,102.00 L 115.50,32.50 L 120.00,28.00 L 124.50,32.50 L 124.50,102.00 Z",
@@ -403,65 +748,253 @@ cat <<'EOF' > "$KETRA_DIR/index.html"
       rbLightHand:  "M 133.65,118.36 L 181.07,145.74 L 182.19,149.90 L 178.02,151.02 L 130.60,123.64 Z"
     };
 
-    const TEXT_WAYPOINTS = [
-      [0.00, 114.0, -38.0, -92.0],
-      [0.25, 152.0, -28.0, -56.0],
-      [0.50, 178.0, -10.0, -28.0],
-      [0.75, 192.0,  +7.0, -10.0],
-      [1.00, 195.5, +16.0,   0.0]
-    ];
+    // #1 — Yakın 3D Alt Yay
+    const CFG = {
+      mode: "orbit3d",
+      startY: 114,
+      startZ: -38,
+      endZ: 16,
+      rx0: -92,
+      ry0: 0,
+      rz0: 0,
+      perspD: 100,
+      sc0: 1.00,
+      inStart: 0.80,
+      inDur: 1.95,
+      blur0: 0,
+      ls0: -0.01,
+      depth3d: 4.6,
+      ease: "power1.inOut"
+    };
 
-    function evalCatmullRom(u) {
+    const scene3d = document.getElementById("scene-3d");
+    const glCanvas = document.createElement("canvas");
+    glCanvas.id = "gl-3d";
+    scene3d.prepend(glCanvas);
+
+    const renderer = new THREE.WebGLRenderer({
+      canvas: glCanvas,
+      alpha: true,
+      antialias: true,
+      preserveDrawingBuffer: true,
+      powerPreference: "high-performance"
+    });
+    renderer.setClearColor(0x000000, 0);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.18;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(240, 240, false);
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(45, 1, 1, 2000);
+    camera.fov = (2 * Math.atan(120 / CFG.perspD) * 180) / Math.PI;
+    camera.position.set(0, 0, CFG.perspD);
+    camera.setViewOffset(240, 240, 0, 6, 240, 240);
+    camera.updateProjectionMatrix();
+
+    scene.add(new THREE.AmbientLight(0xdce6f5, 0.75));
+    const keyLight = new THREE.DirectionalLight(0xffffff, 2.75);
+    keyLight.position.set(-48, 88, 115);
+    scene.add(keyLight);
+
+    const fillLight = new THREE.DirectionalLight(0x9ec5ff, 1.05);
+    fillLight.position.set(65, 25, 70);
+    scene.add(fillLight);
+
+    const rimLight = new THREE.DirectionalLight(0xff80b0, 0.90);
+    rimLight.position.set(55, -55, 28);
+    scene.add(rimLight);
+
+    const frontMat = new THREE.MeshPhysicalMaterial({
+      color: 0xffffff,
+      emissive: 0xdbe3ef,
+      emissiveIntensity: 0.35,
+      roughness: 0.18,
+      metalness: 0.06,
+      clearcoat: 0.35,
+      clearcoatRoughness: 0.16
+    });
+    const sideMat = new THREE.MeshStandardMaterial({
+      color: 0xa8b4c8,
+      emissive: 0x3b475c,
+      emissiveIntensity: 0.42,
+      roughness: 0.22,
+      metalness: 0.48
+    });
+
+    const textGroup = new THREE.Group();
+    const fitGroup = new THREE.Group();
+    textGroup.add(fitGroup);
+    scene.add(textGroup);
+
+    const charEntries = [];
+    let threeReady = false;
+    let baseTextWidth = 86;
+    const BASE_GEO_DEPTH = 3.2;
+
+    async function loadLexendFont() {
+      const ttfLoader = new TTFLoader();
+      try {
+        const data = await ttfLoader.loadAsync("./assets/fonts/Lexend-ExtraBold.ttf");
+        return new Font(data);
+      } catch (_) {
+        const fl = new FontLoader();
+        return await fl.loadAsync("./assets/three/examples/fonts/helvetiker_bold.typeface.json");
+      }
+    }
+
+    function build3DTextMeshes(font) {
+      const BUILD_SIZE = 10.0;
+      const BEVEL_T = 0.54;
+      const BEVEL_S = 0.30;
+      const scaleFactor = BUILD_SIZE / font.data.resolution;
+      const chars = "KetraWOS 1".split("");
+      let cursorX = 0;
+
+      const temp = [];
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+
+      for (const ch of chars) {
+        if (ch === " ") {
+          const sp = ((font.data.glyphs[" "] && font.data.glyphs[" "].ha) || 300) * scaleFactor;
+          cursorX += sp + 1.35;
+          continue;
+        }
+        const geo = new TextGeometry(ch, {
+          font: font,
+          size: BUILD_SIZE,
+          depth: BASE_GEO_DEPTH,
+          curveSegments: 10,
+          bevelEnabled: true,
+          bevelThickness: BEVEL_T,
+          bevelSize: BEVEL_S,
+          bevelSegments: 5
+        });
+        geo.translate(0, 0, -(BASE_GEO_DEPTH + BEVEL_T));
+        geo.computeBoundingBox();
+        const bb = geo.boundingBox;
+
+        const mFront = frontMat.clone();
+        const mSide  = sideMat.clone();
+        const mesh = new THREE.Mesh(geo, [mFront, mSide]);
+        mesh.position.x = cursorX;
+        fitGroup.add(mesh);
+
+        minX = Math.min(minX, cursorX + bb.min.x);
+        maxX = Math.max(maxX, cursorX + bb.max.x);
+        minY = Math.min(minY, bb.min.y);
+        maxY = Math.max(maxY, bb.max.y);
+
+        temp.push({ mesh, mFront, mSide, rawX: cursorX });
+        const adv = ((font.data.glyphs[ch] && font.data.glyphs[ch].ha) || 600) * scaleFactor;
+        cursorX += adv;
+      }
+
+      baseTextWidth = Math.max(1, maxX - minX);
+      const cx = (minX + maxX) / 2;
+      const cy = (minY + maxY) / 2;
+
+      temp.forEach((item, idx) => {
+        item.baseX = item.rawX - cx;
+        item.baseY = -cy;
+        item.index = idx;
+        item.mesh.position.set(item.baseX, item.baseY, 0);
+        charEntries.push(item);
+      });
+
+      threeReady = true;
+      updateTextStyle();
+    }
+
+    function evalOrbitWaypoints(u) {
+      const D = CFG.perspD;
+      const endY = 114 + (211 - 114) * ((D - CFG.endZ) / D);
+      const wps = [
+        [0.00, CFG.startY, CFG.startZ, CFG.rx0, CFG.ry0, CFG.rz0, CFG.sc0],
+        [0.25, CFG.startY + (endY - CFG.startY) * 0.46, CFG.startZ * 0.72 + CFG.endZ * 0.12, CFG.rx0 * 0.61, CFG.ry0 * 0.70, CFG.rz0 * 0.70, CFG.sc0 + (1 - CFG.sc0) * 0.35],
+        [0.50, CFG.startY + (endY - CFG.startY) * 0.78, CFG.startZ * 0.25 + CFG.endZ * 0.45, CFG.rx0 * 0.30, CFG.ry0 * 0.38, CFG.rz0 * 0.38, CFG.sc0 + (1 - CFG.sc0) * 0.70],
+        [0.75, CFG.startY + (endY - CFG.startY) * 0.92, CFG.endZ * 0.65, CFG.rx0 * 0.16, CFG.ry0 * 0.16, CFG.rz0 * 0.16, CFG.sc0 + (1 - CFG.sc0) * 0.90],
+        [1.00, endY, CFG.endZ, 0, 0, 0, 1.00]
+      ];
       const clamped = Math.max(0, Math.min(1, u));
-      for (let i = 0; i < TEXT_WAYPOINTS.length - 1; i++) {
-        const w1 = TEXT_WAYPOINTS[i];
-        const w2 = TEXT_WAYPOINTS[i + 1];
-        if (clamped <= w2[0] || i === TEXT_WAYPOINTS.length - 2) {
+      for (let i = 0; i < wps.length - 1; i++) {
+        const w1 = wps[i], w2 = wps[i + 1];
+        if (clamped <= w2[0] || i === wps.length - 2) {
           const span = w2[0] - w1[0];
           const t = span > 0 ? (clamped - w1[0]) / span : 0;
-          const w0 = TEXT_WAYPOINTS[Math.max(0, i - 1)];
-          const w3 = TEXT_WAYPOINTS[Math.min(TEXT_WAYPOINTS.length - 1, i + 2)];
-          const t2 = t * t;
-          const t3 = t2 * t;
-          const out = [0, 0, 0];
-          for (let k = 1; k <= 3; k++) {
+          const w0 = wps[Math.max(0, i - 1)];
+          const w3 = wps[Math.min(wps.length - 1, i + 2)];
+          const t2 = t * t, t3 = t2 * t;
+          const out = [0, 0, 0, 0, 0, 0];
+          for (let k = 1; k <= 6; k++) {
             const p0 = w0[k], p1 = w1[k], p2 = w2[k], p3 = w3[k];
-            out[k - 1] = 0.5 * (
-              (2 * p1) +
-              (-p0 + p2) * t +
-              (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 +
-              (-p0 + 3 * p1 - 3 * p2 + p3) * t3
-            );
+            out[k - 1] = 0.5 * ((2 * p1) + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (-p0 + 3 * p1 - 3 * p2 + p3) * t3);
           }
           return out;
         }
       }
-      return [195.5, 16, 0];
+      return [endY, CFG.endZ, 0, 0, 0, 1];
     }
 
-    const brandRow = document.getElementById("brand-row");
     const textAnim = { uIn: 0, uOut: 0 };
 
-    function updateText3D() {
-      const u = Math.max(0, Math.min(1, textAnim.uIn - textAnim.uOut));
-      const [yc, zc, rx] = evalCatmullRom(u);
-      const op = Math.max(0, Math.min(1, (u - 0.10) / 0.16));
+    function updateTextStyle(uOverride = null) {
+      if (!threeReady) return;
 
-      brandRow.style.transform =
-        `translate3d(0px, ${yc.toFixed(2)}px, ${zc.toFixed(2)}px) rotateX(${rx.toFixed(2)}deg)`;
-      brandRow.style.opacity = op.toFixed(3);
-      brandRow.style.zIndex = zc < 0 ? "1" : "3";
+      const u = uOverride !== null ? uOverride : Math.max(0, Math.min(1, textAnim.uIn - textAnim.uOut));
+      const D = CFG.perspD;
+      const invP = (D - CFG.endZ) / D;
+      const normScale = (88.0 * invP) / baseTextWidth;
+      fitGroup.scale.set(normScale, normScale, 1);
+
+      const n = charEntries.length;
+      const mid = (n - 1) / 2;
+      const ls = Math.abs(CFG.ls0 - (-0.01)) > 0.005 ? CFG.ls0 * (1 - u) : 0;
+      const lsSpread = ls * 13.0;
+
+      const settleRaw = Math.max(0, Math.min(1, (u - 0.62) / 0.38));
+      const settleEase = settleRaw * settleRaw * (3 - 2 * settleRaw);
+      const activeDepth = CFG.depth3d * (1 - 0.66 * settleEase);
+      const zScale = Math.max(0.02, activeDepth * invP / (BASE_GEO_DEPTH + 1.08));
+
+      charEntries.forEach((c, i) => {
+        c.mesh.position.set(c.baseX + (i - mid) * lsSpread, c.baseY, 0);
+        c.mesh.rotation.set(0, 0, 0);
+        c.mesh.scale.set(1, 1, zScale);
+        c.mesh.visible = true;
+      });
+
+      const [yc, zc, rx, ry, rz, sc] = evalOrbitWaypoints(u);
+      const op = Math.max(0, Math.min(1, (u - 0.12) / 0.15));
+
+      const tr = op < 0.995;
+      charEntries.forEach((c) => {
+        c.mFront.transparent = tr; c.mFront.depthWrite = !tr; c.mFront.opacity = op;
+        c.mSide.transparent  = tr; c.mSide.depthWrite  = !tr; c.mSide.opacity  = op;
+      });
+
+      textGroup.visible = op > 0.01;
+      textGroup.position.set(0, -(yc - 114), zc);
+      textGroup.rotation.set(
+        THREE.MathUtils.degToRad(-rx),
+        THREE.MathUtils.degToRad(ry),
+        THREE.MathUtils.degToRad(-rz),
+        "XYZ"
+      );
+      textGroup.scale.set(sc, sc, sc);
+
+      glCanvas.style.zIndex = zc < 0 ? "1" : "3";
+      renderer.render(scene, camera);
     }
 
-    updateText3D();
-
+    gsap.set(["#hand-lb-group", "#hand-rb-group", "#hand-top-group"], { rotation: 0, svgOrigin: "120 114" });
     gsap.set("#logo-wrap", { x: -45, y: -25, scale: 0.29, transformOrigin: "120px 114px" });
 
-    const tl = gsap.timeline({ paused: true, onUpdate: updateText3D });
+    const tl = gsap.timeline({ paused: true, onUpdate: () => updateTextStyle() });
 
-    tl.to("#ketra-menu-row", { opacity: 0, y: -6, duration: 0.34, ease: "power2.in" }, 0.24);
-    tl.to("#row-tcl",        { opacity: 0, y: 8, scale: 0.96, duration: 0.34, ease: "power2.in" }, 0.24);
-    tl.to("#logo-wrap",      { x: 0, y: 0, scale: 1, duration: 0.78, ease: "power3.inOut" }, 0.26);
+    tl.fromTo("#ketra-menu-row", { opacity: 1, y: 0 }, { opacity: 0, y: -6, duration: 0.34, ease: "power2.in" }, 0.24);
+    tl.fromTo("#row-tcl",        { opacity: 1, y: 0, scale: 1 }, { opacity: 0, y: 8, scale: 0.96, duration: 0.34, ease: "power2.in" }, 0.24);
+    tl.fromTo("#logo-wrap",      { x: -45, y: -25, scale: 0.29, transformOrigin: "120px 114px" }, { x: 0, y: 0, scale: 1, duration: 0.78, ease: "power3.inOut" }, 0.26);
 
     const T = 0.90;
     const MORPH_IN = 2.73;
@@ -472,10 +1005,10 @@ cat <<'EOF' > "$KETRA_DIR/index.html"
     tl.fromTo("#lb-light",  { attr: { d: SHAPES.lbLightOrig } },  { attr: { d: SHAPES.lbLightHand },  duration: MORPH_IN, ease: "sine.inOut" }, T + 0);
     tl.fromTo("#rb-dark",   { attr: { d: SHAPES.rbDarkOrig } },   { attr: { d: SHAPES.rbDarkHand },   duration: MORPH_IN, ease: "sine.inOut" }, T + 0);
     tl.fromTo("#rb-light",  { attr: { d: SHAPES.rbLightOrig } },  { attr: { d: SHAPES.rbLightHand },  duration: MORPH_IN, ease: "sine.inOut" }, T + 0);
-    tl.fromTo("#center-dot-outer", { attr: { r: 34.6 } }, { attr: { r: 19.35 }, duration: MORPH_IN, ease: "sine.inOut" }, T + 0);
-    tl.fromTo("#center-dot-inner", { attr: { r: 28.4 } }, { attr: { r: 15.75 }, duration: MORPH_IN, ease: "sine.inOut" }, T + 0);
+    tl.fromTo("#center-dot-outer", { attr: { r: 34.6 } }, { attr: { r: 17.42 }, duration: MORPH_IN, ease: "sine.inOut" }, T + 0);
+    tl.fromTo("#center-dot-inner", { attr: { r: 28.4 } }, { attr: { r: 14.18 }, duration: MORPH_IN, ease: "sine.inOut" }, T + 0);
 
-    tl.fromTo(textAnim, { uIn: 0 }, { uIn: 1, duration: 2.15, ease: "power1.inOut" }, T + 0.80);
+    tl.fromTo(textAnim, { uIn: 0 }, { uIn: 1, duration: CFG.inDur, ease: CFG.ease }, T + CFG.inStart);
 
     const SPIN_START = 0.73;
     const T1 = 3.33, T2 = 1.12, T3 = 2.80;
@@ -498,26 +1031,57 @@ cat <<'EOF' > "$KETRA_DIR/index.html"
     const revShapeStart = T + SPIN_START + T1 + T2; // T + 5.18s
     const MORPH_OUT = 2.90;
 
-    tl.fromTo(textAnim, { uOut: 0 }, { uOut: 1, duration: 2.05, ease: "power1.inOut" }, revShapeStart);
+    tl.fromTo(textAnim, { uOut: 0 }, { uOut: 1, duration: Math.min(2.10, CFG.inDur), ease: CFG.ease, immediateRender: false }, revShapeStart);
 
-    tl.to("#top-dark",  { attr: { d: SHAPES.topDarkOrig },  duration: MORPH_OUT, ease: "sine.inOut" }, revShapeStart);
-    tl.to("#top-light", { attr: { d: SHAPES.topLightOrig }, duration: MORPH_OUT, ease: "sine.inOut" }, revShapeStart);
-    tl.to("#lb-dark",   { attr: { d: SHAPES.lbDarkOrig },   duration: MORPH_OUT, ease: "sine.inOut" }, revShapeStart);
-    tl.to("#lb-light",  { attr: { d: SHAPES.lbLightOrig },  duration: MORPH_OUT, ease: "sine.inOut" }, revShapeStart);
-    tl.to("#rb-dark",   { attr: { d: SHAPES.rbDarkOrig },   duration: MORPH_OUT, ease: "sine.inOut" }, revShapeStart);
-    tl.to("#rb-light",  { attr: { d: SHAPES.rbLightOrig },  duration: MORPH_OUT, ease: "sine.inOut" }, revShapeStart);
-    tl.to("#center-dot-outer", { attr: { r: 34.6 }, duration: MORPH_OUT, ease: "sine.inOut" }, revShapeStart);
-    tl.to("#center-dot-inner", { attr: { r: 28.4 }, duration: MORPH_OUT, ease: "sine.inOut" }, revShapeStart);
+    tl.fromTo("#top-dark",  { attr: { d: SHAPES.topDarkHand } },  { attr: { d: SHAPES.topDarkOrig },  duration: MORPH_OUT, ease: "sine.inOut", immediateRender: false }, revShapeStart);
+    tl.fromTo("#top-light", { attr: { d: SHAPES.topLightHand } }, { attr: { d: SHAPES.topLightOrig }, duration: MORPH_OUT, ease: "sine.inOut", immediateRender: false }, revShapeStart);
+    tl.fromTo("#lb-dark",   { attr: { d: SHAPES.lbDarkHand } },   { attr: { d: SHAPES.lbDarkOrig },   duration: MORPH_OUT, ease: "sine.inOut", immediateRender: false }, revShapeStart);
+    tl.fromTo("#lb-light",  { attr: { d: SHAPES.lbLightHand } },  { attr: { d: SHAPES.lbLightOrig },  duration: MORPH_OUT, ease: "sine.inOut", immediateRender: false }, revShapeStart);
+    tl.fromTo("#rb-dark",   { attr: { d: SHAPES.rbDarkHand } },   { attr: { d: SHAPES.rbDarkOrig },   duration: MORPH_OUT, ease: "sine.inOut", immediateRender: false }, revShapeStart);
+    tl.fromTo("#rb-light",  { attr: { d: SHAPES.rbLightHand } },  { attr: { d: SHAPES.rbLightOrig },  duration: MORPH_OUT, ease: "sine.inOut", immediateRender: false }, revShapeStart);
+    tl.fromTo("#center-dot-outer", { attr: { r: 17.42 } }, { attr: { r: 34.6 }, duration: MORPH_OUT, ease: "sine.inOut", immediateRender: false }, revShapeStart);
+    tl.fromTo("#center-dot-inner", { attr: { r: 14.18 } }, { attr: { r: 28.4 }, duration: MORPH_OUT, ease: "sine.inOut", immediateRender: false }, revShapeStart);
     tl.to({}, { duration: 0.17 }, revShapeStart + MORPH_OUT);
 
+    window.addEventListener("hf-seek", (event) => {
+      const d = event && event.detail;
+      if (d && typeof d.time === "number") {
+        tl.totalTime(Math.min(d.time, tl.totalDuration()), true);
+      }
+      updateTextStyle();
+    });
+
     window.__timelines = window.__timelines || {};
-    window.__timelines["ketrawos-dualboot-ketra"] = tl;
+    window.__timelines[COMP_ID] = tl;
+
+    async function warmGpu() {
+      if (typeof renderer.compileAsync === "function") {
+        try { await renderer.compileAsync(scene, camera); } catch (_) {}
+      }
+      for (const u of [0.18, 0.55, 0.88]) {
+        updateTextStyle(u);
+      }
+      updateTextStyle();
+      const gl = renderer.getContext();
+      if (gl && typeof gl.finish === "function") gl.finish();
+    }
+
+    window.__hf = window.__hf || {};
+    window.__hf.buildReady = window.__hf.buildReady || {};
+    window.__hf.buildReady[COMP_ID] = (
+      document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()
+    )
+      .then(() => loadLexendFont())
+      .then((font) => {
+        build3DTextMeshes(font);
+        return warmGpu();
+      });
   </script>
 </body>
 </html>
 EOF
 
-# --- PROJE 3: Dual Boot -> TCL Original (1.7s Kısa Video) ---
+# --- PROJE 3: Dual Boot -> TCL Original (1.70s Kısa Video) ---
 cat <<'EOF' > "$TCL_DIR/index.html"
 <!doctype html>
 <html lang="tr">
@@ -525,7 +1089,7 @@ cat <<'EOF' > "$TCL_DIR/index.html"
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=240, height=240" />
   <title>KetraWOS — Dual Boot TCL Original (240x240)</title>
-  <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+  <script src="assets/js/gsap.min.js"></script>
   <style>
     @font-face {
       font-family: "Lexend";
@@ -587,13 +1151,19 @@ cat <<'EOF' > "$TCL_DIR/index.html"
     gsap.set("#tcl-logo-wrap", { x: -45, y: 28, scale: 0.333, transformOrigin: "center center" });
 
     const tl = gsap.timeline({ paused: true });
-    tl.to("#logo-wrap",      { opacity: 0, y: -31, duration: 0.35, ease: "sine.inOut" }, 0.3);
-    tl.to("#ketra-menu-row", { opacity: 0, y: -6,  duration: 0.35, ease: "sine.inOut" }, 0.3);
-    tl.to("#tcl-label",      { opacity: 0, x: 6,   duration: 0.3,  ease: "sine.inOut" }, 0.3);
-    tl.to("#tcl-logo-wrap",  { x: 0, y: 0, scale: 1, duration: 0.7, ease: "power3.inOut" }, 0.35);
+    tl.fromTo("#logo-wrap",      { opacity: 1, y: -25 }, { opacity: 0, y: -31, duration: 0.35, ease: "sine.inOut" }, 0.3);
+    tl.fromTo("#ketra-menu-row", { opacity: 1, y: 0 },   { opacity: 0, y: -6,  duration: 0.35, ease: "sine.inOut" }, 0.3);
+    tl.fromTo("#tcl-label",      { opacity: 1, x: 0 },   { opacity: 0, x: 6,   duration: 0.3,  ease: "sine.inOut" }, 0.3);
+    tl.fromTo("#tcl-logo-wrap",  { x: -45, y: 28, scale: 0.333 }, { x: 0, y: 0, scale: 1, duration: 0.7, ease: "power3.inOut" }, 0.35);
+    tl.to({}, { duration: 0.65 }, 1.05);
 
     window.__timelines = window.__timelines || {};
     window.__timelines["ketrawos-dualboot-tcl"] = tl;
+
+    window.__hf = window.__hf || {};
+    window.__hf.buildReady = window.__hf.buildReady || {};
+    window.__hf.buildReady["ketrawos-dualboot-tcl"] =
+      document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
   </script>
 </body>
 </html>
@@ -604,7 +1174,6 @@ log "5/6 — HTML güvenlik politikası, lint ve check doğrulaması yapılıyor
 node -e '
   const fs = require("fs");
   const allowed = new Set([
-    "https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js",
     "http://www.w3.org/2000/svg"
   ]);
   for (const file of process.argv.slice(1)) {
@@ -618,7 +1187,7 @@ node -e '
     }
   }
 ' "$MORPH_DIR/index.html" "$KETRA_DIR/index.html" "$TCL_DIR/index.html"
-ok "HTML dış kaynak politikası doğrulandı."
+ok "HTML dış kaynak politikası doğrulandı (tüm varlıklar yerel)."
 
 "$HF_BIN" lint "$MORPH_DIR"
 "$HF_BIN" check "$MORPH_DIR"
