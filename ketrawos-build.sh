@@ -2,11 +2,11 @@
 set -euo pipefail
 
 # ==============================================================================
-# KetraWOS 1 — Gerçek 3D WebGL (Three.js + Lexend TTF) Tüm 3 Videoyu Üreten
-# Birleşik HyperFrames Betiği (240x240, 60fps)
+# KetraWOS 1 — Gerçek 3D WebGL Konik Halka (Three.js + Lexend Bold TTF)
+# Tüm 3 Videoyu Üreten Birleşik HyperFrames Betiği (240x240, 60fps)
 # Çıktılar:
-#   1) boot.mp4           ( 8.25s — Kristal <-> Saat + 1. Animasyon: Yakın 3D Alt Yay)
-#   2) dualboot_ketra.mp4 ( 9.49s — Dual Boot TCL Menüsü + Kristal -> 1. Animasyon)
+#   1) boot.mp4           ( 8.25s — Kristal <-> Saat + Sabitlenmiş 3D Alt Yay Halka)
+#   2) dualboot_ketra.mp4 ( 9.49s — Dual Boot TCL Menüsü + Kristal -> 3D Alt Yay Halka)
 #   3) tostock.mp4        ( 1.88s — Dual Boot: Kısa TCL Original)
 # ==============================================================================
 
@@ -76,7 +76,7 @@ node -e '
 ' "$DOCTOR_JSON"
 ok "FFmpeg, FFprobe ve sandboxed Chrome doğrulandı."
 
-# GSAP 3.14.2 + Lexend 700 (WOFF2) + Lexend ExtraBold 800 (TTF/WOFF) indirip yerelleştir
+# GSAP 3.14.2 + Lexend 700 (WOFF2) + Lexend Bold 700 (TTF/WOFF) indirip yerelleştir
 node -e '
   const fs = require("fs");
   const path = require("path");
@@ -135,26 +135,31 @@ node -e '
     writeAll("assets/fonts/lexend.woff2", woff2Buf);
     console.log("Lexend 700 woff2 doğrulandı (" + woff2Buf.length + " bayt).");
 
-    // 3) Lexend ExtraBold 800 TTF/WOFF (Three.js TTFLoader 3D geometri için)
+    // 3) Lexend Bold 700 TTF/WOFF (Three.js TTFLoader 3D geometri için)
     let ttfBuf = null;
     const ttfCandidates = [
       async () => {
-        const r = await fetch("https://cdn.jsdelivr.net/gh/googlefonts/lexend@main/fonts/lexend/ttf/Lexend-ExtraBold.ttf");
+        const r = await fetch("https://cdn.jsdelivr.net/gh/googlefonts/lexend@main/fonts/lexend/ttf/Lexend-Bold.ttf");
         if (!r.ok) throw new Error("HTTP " + r.status);
         return Buffer.from(await r.arrayBuffer());
       },
       async () => fetchGoogleFontsCssFont(
-        "https://fonts.googleapis.com/css2?family=Lexend:wght@800&display=swap",
+        "https://fonts.googleapis.com/css2?family=Lexend:wght@700&display=swap",
         "curl/8.5.0",
         /url\((https:\/\/fonts\.gstatic\.com\/[^)]+\.(?:ttf|otf))\)/g
       ),
       async () => {
-        const r = await fetch("https://cdn.jsdelivr.net/npm/@fontsource/lexend@5.3.0/files/lexend-latin-800-normal.woff");
+        const r = await fetch("https://cdn.jsdelivr.net/npm/@fontsource/lexend@5.3.0/files/lexend-latin-700-normal.woff");
         if (!r.ok) throw new Error("HTTP " + r.status);
         return Buffer.from(await r.arrayBuffer());
       },
       async () => {
-        const r = await fetch("https://cdn.jsdelivr.net/gh/googlefonts/lexend@main/fonts/lexend/ttf/Lexend-Bold.ttf");
+        const r = await fetch("https://cdn.jsdelivr.net/gh/googlefonts/lexend@main/fonts/lexend/ttf/Lexend-SemiBold.ttf");
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        return Buffer.from(await r.arrayBuffer());
+      },
+      async () => {
+        const r = await fetch("https://cdn.jsdelivr.net/gh/googlefonts/lexend@main/fonts/lexend/ttf/Lexend-ExtraBold.ttf");
         if (!r.ok) throw new Error("HTTP " + r.status);
         return Buffer.from(await r.arrayBuffer());
       }
@@ -169,14 +174,14 @@ node -e '
         }
       } catch (_) {}
     }
-    if (!ttfBuf) throw new Error("Lexend ExtraBold TTF/WOFF indirilemedi.");
+    if (!ttfBuf) throw new Error("Lexend Bold TTF/WOFF indirilemedi.");
 
     for (const dir of [morphDir, ketraDir]) {
-      const out = path.join(dir, "assets/fonts/Lexend-ExtraBold.ttf");
+      const out = path.join(dir, "assets/fonts/Lexend-Bold.ttf");
       fs.mkdirSync(path.dirname(out), { recursive: true });
       fs.writeFileSync(out, ttfBuf);
     }
-    console.log("Lexend ExtraBold 800 TTF/WOFF doğrulandı (" + ttfBuf.length + " bayt, SHA-256: " + createHash("sha256").update(ttfBuf).digest("hex").slice(0, 16) + "...).");
+    console.log("Lexend Bold 700 TTF/WOFF doğrulandı (" + ttfBuf.length + " bayt, SHA-256: " + createHash("sha256").update(ttfBuf).digest("hex").slice(0, 16) + "...).");
   })().catch((err) => {
     console.error("Varlık doğrulama hatası:", err.message);
     process.exit(1);
@@ -243,7 +248,7 @@ ok "GSAP, Three.js modülleri ve Lexend fontları güvenle yerelleştirildi."
 # 4. Tüm 3 Kompozisyon Dosyasını Oluşturma
 log "4/6 — 3 video projesi oluşturuluyor..."
 
-# --- PROJE 1: boot.mp4 (8.25s — Gerçek 3D WebGL #1 Yakın 3D Alt Yay, 2x Supersampling + Smoothstep) ---
+# --- PROJE 1: boot.mp4 (8.25s — Sabitlenmiş 3D Alt Yay Konik Halka + Bölünmüş Kristal Katmanı) ---
 cat <<'EOF' > "$MORPH_DIR/index.html"
 <!doctype html>
 <html lang="tr">
@@ -266,9 +271,11 @@ cat <<'EOF' > "$MORPH_DIR/index.html"
     #root { position: relative; width: 100%; height: 100%; overflow: hidden; background: #000000; }
     .clip { position: absolute; inset: 0; width: 240px; height: 240px; }
     #scene-3d { position: relative; width: 240px; height: 240px; background: #000000; }
-    #gl-3d { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
-    #logo-wrap { position: absolute; inset: 0; width: 240px; height: 240px; pointer-events: none; z-index: 2; }
-    #logo-svg { position: absolute; inset: 0; width: 240px; height: 240px; pointer-events: none; }
+    #gl-3d { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; filter: blur(0px); }
+    #logo-wrap, #logo-front-wrap { position: absolute; inset: 0; width: 240px; height: 240px; pointer-events: none; }
+    #logo-wrap { z-index: 2; }
+    #logo-front-wrap { z-index: 4; }
+    #logo-svg, #logo-front-svg { position: absolute; inset: 0; width: 240px; height: 240px; pointer-events: none; }
   </style>
 </head>
 <body>
@@ -285,6 +292,11 @@ cat <<'EOF' > "$MORPH_DIR/index.html"
               <path id="rb-dark" d="M 136.2,98.0 L 186.4,127.0 L 194.5,157.0 L 164.4,165.1 L 114.2,136.1 Z" fill="#008CAA" />
               <path id="rb-light" d="M 138.4,106.2 L 180.8,130.7 L 189.3,154.0 L 164.8,158.3 L 122.4,133.8 Z" fill="#82E9FF" />
             </g>
+          </svg>
+        </div>
+
+        <div id="logo-front-wrap">
+          <svg id="logo-front-svg" viewBox="0 0 240 240" width="240" height="240">
             <g id="hand-top-group">
               <path id="top-dark" d="M 98.0,100.0 L 98.0,60.0 L 120.0,38.0 L 142.0,60.0 L 142.0,100.0 Z" fill="#8C0020" />
               <path id="top-light" d="M 104.0,94.0 L 104.0,63.0 L 120.0,44.0 L 136.0,63.0 L 136.0,94.0 Z" fill="#FF0055" />
@@ -320,23 +332,42 @@ cat <<'EOF' > "$MORPH_DIR/index.html"
       rbLightHand:  "M 133.65,118.36 L 181.07,145.74 L 182.19,149.90 L 178.02,151.02 L 130.60,123.64 Z"
     };
 
-    // #1 — Yakın 3D Alt Yay (Süreklilik için sine.inOut eğrisi)
+    // Sabitlenmiş 3D Alt Yay (Konik Halka)
     const CFG = {
       mode: "orbit3d",
       startY: 114,
-      startZ: -38,
+      startZ: -48,
       endZ: 16,
       rx0: -92,
       ry0: 0,
       rz0: 0,
-      perspD: 100,
+      perspD: 195,
       sc0: 1.00,
       inStart: 0.80,
       inDur: 1.95,
       blur0: 0,
       ls0: -0.01,
-      depth3d: 4.6,
-      ease: "sine.inOut"
+      depth3d: 0.0,
+      ease: "power1.inOut",
+      rxRing: 96,
+      rzRing: 86,
+      dropY: 23,
+      ringY: 150,
+      coneTiltDeg: -20,
+      arcSpanDeg: 68,
+      centerFlat: 0,
+      centerTight: 0,
+      slowK: 0.14,
+      textScale: 0.91,
+      charSpread: -0.24,
+      textDur: 6.05,
+      textDepth3d: 1.4,
+      emissiveInt: 0.85,
+      fadeWin: 1,
+      backBlur: 5.8,
+      textColor: "#ffffff",
+      sideColor: "#616161",
+      crystalLayer: "auto"
     };
 
     const scene3d = document.getElementById("scene-3d");
@@ -354,7 +385,6 @@ cat <<'EOF' > "$MORPH_DIR/index.html"
     renderer.setClearColor(0x000000, 0);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.18;
-    // 2x süper örnekleme (480x480 -> 240x240) ile köşe ve pah geçişlerini pürüzsüzleştir
     renderer.setPixelRatio(Math.max(2, Math.min(window.devicePixelRatio || 1, 2)));
     renderer.setSize(240, 240, false);
 
@@ -380,19 +410,19 @@ cat <<'EOF' > "$MORPH_DIR/index.html"
 
     const frontMat = new THREE.MeshPhysicalMaterial({
       color: 0xffffff,
-      emissive: 0xdbe3ef,
-      emissiveIntensity: 0.35,
+      emissive: 0xffffff,
+      emissiveIntensity: 0.85,
       roughness: 0.18,
-      metalness: 0.06,
-      clearcoat: 0.35,
-      clearcoatRoughness: 0.16
+      metalness: 0.04,
+      side: THREE.DoubleSide
     });
     const sideMat = new THREE.MeshStandardMaterial({
-      color: 0xa8b4c8,
-      emissive: 0x3b475c,
+      color: 0x616161,
+      emissive: 0x616161,
       emissiveIntensity: 0.42,
-      roughness: 0.22,
-      metalness: 0.48
+      roughness: 0.20,
+      metalness: 0.42,
+      side: THREE.DoubleSide
     });
 
     const textGroup = new THREE.Group();
@@ -403,12 +433,11 @@ cat <<'EOF' > "$MORPH_DIR/index.html"
     const charEntries = [];
     let threeReady = false;
     let baseTextWidth = 86;
-    const BASE_GEO_DEPTH = 3.2;
 
     async function loadLexendFont() {
       const ttfLoader = new TTFLoader();
       try {
-        const data = await ttfLoader.loadAsync("./assets/fonts/Lexend-ExtraBold.ttf");
+        const data = await ttfLoader.loadAsync("./assets/fonts/Lexend-Bold.ttf");
         return new Font(data);
       } catch (_) {
         const fl = new FontLoader();
@@ -418,8 +447,6 @@ cat <<'EOF' > "$MORPH_DIR/index.html"
 
     function build3DTextMeshes(font) {
       const BUILD_SIZE = 10.0;
-      const BEVEL_T = 0.54;
-      const BEVEL_S = 0.30;
       const scaleFactor = BUILD_SIZE / font.data.resolution;
       const chars = "KetraWOS 1".split("");
       let cursorX = 0;
@@ -436,14 +463,14 @@ cat <<'EOF' > "$MORPH_DIR/index.html"
         const geo = new TextGeometry(ch, {
           font: font,
           size: BUILD_SIZE,
-          depth: BASE_GEO_DEPTH,
+          depth: 1.0,
           curveSegments: 14,
           bevelEnabled: true,
-          bevelThickness: BEVEL_T,
-          bevelSize: BEVEL_S,
-          bevelSegments: 6
+          bevelThickness: 0.14,
+          bevelSize: 0.02,
+          bevelSegments: 4
         });
-        geo.translate(0, 0, -(BASE_GEO_DEPTH + BEVEL_T));
+        geo.translate(0, 0, -0.57);
         geo.computeBoundingBox();
         const bb = geo.boundingBox;
 
@@ -479,36 +506,6 @@ cat <<'EOF' > "$MORPH_DIR/index.html"
       updateTextStyle();
     }
 
-    function evalOrbitWaypoints(u) {
-      const D = CFG.perspD;
-      const endY = 114 + (211 - 114) * ((D - CFG.endZ) / D);
-      const wps = [
-        [0.00, CFG.startY, CFG.startZ, CFG.rx0, CFG.ry0, CFG.rz0, CFG.sc0],
-        [0.25, CFG.startY + (endY - CFG.startY) * 0.46, CFG.startZ * 0.72 + CFG.endZ * 0.12, CFG.rx0 * 0.61, CFG.ry0 * 0.70, CFG.rz0 * 0.70, CFG.sc0 + (1 - CFG.sc0) * 0.35],
-        [0.50, CFG.startY + (endY - CFG.startY) * 0.78, CFG.startZ * 0.25 + CFG.endZ * 0.45, CFG.rx0 * 0.30, CFG.ry0 * 0.38, CFG.rz0 * 0.38, CFG.sc0 + (1 - CFG.sc0) * 0.70],
-        [0.75, CFG.startY + (endY - CFG.startY) * 0.92, CFG.endZ * 0.65, CFG.rx0 * 0.16, CFG.ry0 * 0.16, CFG.rz0 * 0.16, CFG.sc0 + (1 - CFG.sc0) * 0.90],
-        [1.00, endY, CFG.endZ, 0, 0, 0, 1.00]
-      ];
-      const clamped = Math.max(0, Math.min(1, u));
-      for (let i = 0; i < wps.length - 1; i++) {
-        const w1 = wps[i], w2 = wps[i + 1];
-        if (clamped <= w2[0] || i === wps.length - 2) {
-          const span = w2[0] - w1[0];
-          const t = span > 0 ? (clamped - w1[0]) / span : 0;
-          const w0 = wps[Math.max(0, i - 1)];
-          const w3 = wps[Math.min(wps.length - 1, i + 2)];
-          const t2 = t * t, t3 = t2 * t;
-          const out = [0, 0, 0, 0, 0, 0];
-          for (let k = 1; k <= 6; k++) {
-            const p0 = w0[k], p1 = w1[k], p2 = w2[k], p3 = w3[k];
-            out[k - 1] = 0.5 * ((2 * p1) + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (-p0 + 3 * p1 - 3 * p2 + p3) * t3);
-          }
-          return out;
-        }
-      }
-      return [endY, CFG.endZ, 0, 0, 0, 1];
-    }
-
     const textAnim = { uIn: 0, uOut: 0 };
 
     function updateTextStyle(uOverride = null) {
@@ -522,42 +519,92 @@ cat <<'EOF' > "$MORPH_DIR/index.html"
 
       const n = charEntries.length;
       const mid = (n - 1) / 2;
-      const ls = Math.abs(CFG.ls0 - (-0.01)) > 0.005 ? CFG.ls0 * (1 - u) : 0;
-      const lsSpread = ls * 13.0;
 
-      const settleRaw = Math.max(0, Math.min(1, (u - 0.62) / 0.38));
-      const settleEase = settleRaw * settleRaw * (3 - 2 * settleRaw);
-      const activeDepth = CFG.depth3d * (1 - 0.66 * settleEase);
-      const zScale = Math.max(0.02, activeDepth * invP / (BASE_GEO_DEPTH + 1.08));
-
-      charEntries.forEach((c, i) => {
-        c.mesh.position.set(c.baseX + (i - mid) * lsSpread, c.baseY, 0);
-        c.mesh.rotation.set(0, 0, 0);
-        c.mesh.scale.set(1, 1, zScale);
+      const zDepthScale = Math.max(0.001, CFG.textDepth3d);
+      const isFlat = CFG.textDepth3d <= 0.02;
+      charEntries.forEach((c) => {
+        c.mesh.scale.set(1, 1, zDepthScale);
+        c.mFront.color.set(CFG.textColor);
+        c.mFront.emissive.set(CFG.textColor);
+        c.mFront.emissiveIntensity = isFlat ? 1.0 : CFG.emissiveInt;
+        if (c.mSide) {
+          c.mSide.color.set(isFlat ? CFG.textColor : CFG.sideColor);
+          c.mSide.emissive.set(isFlat ? CFG.textColor : CFG.sideColor);
+          c.mSide.emissiveIntensity = isFlat ? 1.0 : 0.65;
+        }
         c.mesh.visible = true;
       });
 
-      const [yc, zc, rx, ry, rz, sc] = evalOrbitWaypoints(u);
-      const opRaw = Math.max(0, Math.min(1, (u - 0.10) / 0.18));
+      const R = CFG.rxRing;
+      const Rz = R * (CFG.rzRing / 100.0);
+      const rxLocal = R / normScale;
+      const rzLocal = Rz / normScale;
+      const ringTiltRad = THREE.MathUtils.degToRad(CFG.dropY);
+
+      const d = 2.0 * u - 1.0;
+      const k = CFG.slowK;
+      const p = 0.5 + 0.5 * (k * d + (1.0 - k) * d * d * d);
+      const orbit = -Math.PI + 2.0 * Math.PI * p;
+
+      const centerFactor = Math.exp(-Math.pow(orbit / 0.65, 2));
+      const baseArc = THREE.MathUtils.degToRad(CFG.arcSpanDeg);
+      const arcSpan = baseArc * (1.0 - (CFG.centerTight / 100.0) * centerFactor);
+      const baseTilt = THREE.MathUtils.degToRad(CFG.coneTiltDeg);
+      const coneTilt = baseTilt * (1.0 - (CFG.centerFlat / 100.0) * centerFactor);
+      const rotScale = 1.0 - 0.50 * (CFG.centerFlat / 100.0) * centerFactor;
+
+      const yc = CFG.ringY - 2.0 * centerFactor;
+      const xc = 0;
+      const zc = 0;
+      const rx = -CFG.dropY;
+      const sc = CFG.textScale;
+
+      const zDepthCheck = Rz * Math.cos(orbit) * Math.cos(ringTiltRad);
+
+      const fw = Math.max(0.01, CFG.fadeWin / 100.0);
+      const opIn = Math.max(0, Math.min(1, u / fw));
+      const opOut = Math.max(0, Math.min(1, (1.0 - u) / fw));
+      const opRaw = u <= 0.001 || u >= 0.999 ? 0 : Math.min(opIn, opOut);
       const op = opRaw * opRaw * (3 - 2 * opRaw);
+
+      charEntries.forEach((c, i) => {
+        const frac = n > 1 ? (c.baseX / (baseTextWidth * 0.5)) : 0;
+        const extra = (i - mid) * CFG.charSpread * 0.08;
+        const angle = orbit + frac * (arcSpan * 0.5) + extra;
+
+        const px = rxLocal * Math.sin(angle);
+        const pz = rzLocal * Math.cos(angle);
+        const py = c.baseY;
+
+        c.mesh.position.set(px, py, pz);
+        c.mesh.rotation.set(coneTilt, angle * rotScale, 0, "YXZ");
+      });
 
       const tr = op < 0.995;
       charEntries.forEach((c) => {
         c.mFront.transparent = tr; c.mFront.depthWrite = !tr; c.mFront.opacity = op;
-        c.mSide.transparent  = tr; c.mSide.depthWrite  = !tr; c.mSide.opacity  = op;
+        if (c.mSide) { c.mSide.transparent = tr; c.mSide.depthWrite = !tr; c.mSide.opacity = op; }
       });
 
+      let blurPx = 0;
+      if (CFG.backBlur > 0 && zDepthCheck < 0) {
+        const backFrac = Math.min(1, -zDepthCheck / Math.max(1, CFG.rxRing * 0.85));
+        blurPx += backFrac * CFG.backBlur;
+      }
+      glCanvas.style.filter = blurPx > 0.05 ? `blur(${blurPx.toFixed(2)}px)` : "blur(0px)";
+
       textGroup.visible = op > 0.005;
-      textGroup.position.set(0, -(yc - 114), zc);
-      textGroup.rotation.set(
-        THREE.MathUtils.degToRad(-rx),
-        THREE.MathUtils.degToRad(ry),
-        THREE.MathUtils.degToRad(-rz),
-        "XYZ"
-      );
+      textGroup.position.set(xc, -(yc - 114), zc);
+      textGroup.rotation.set(THREE.MathUtils.degToRad(-rx), 0, 0, "XYZ");
       textGroup.scale.set(sc, sc, sc);
 
-      glCanvas.style.zIndex = zc < 0 ? "1" : "3";
+      if (zDepthCheck < 0) {
+        glCanvas.style.zIndex = "1";
+      } else if (u > 0.55 || textAnim.uOut > 0) {
+        glCanvas.style.zIndex = "3";
+      } else {
+        glCanvas.style.zIndex = "5";
+      }
       renderer.render(scene, camera);
     }
 
@@ -575,7 +622,7 @@ cat <<'EOF' > "$MORPH_DIR/index.html"
     tl.fromTo("#center-dot-outer", { attr: { r: 34.6 } }, { attr: { r: 17.42 }, duration: MORPH_IN, ease: "sine.inOut" }, 0);
     tl.fromTo("#center-dot-inner", { attr: { r: 28.4 } }, { attr: { r: 14.18 }, duration: MORPH_IN, ease: "sine.inOut" }, 0);
 
-    tl.fromTo(textAnim, { uIn: 0 }, { uIn: 1, duration: CFG.inDur, ease: CFG.ease }, CFG.inStart);
+    tl.fromTo(textAnim, { uIn: 0 }, { uIn: 1, duration: CFG.textDur, ease: "none" }, CFG.inStart);
 
     const SPIN_START = 0.73;
     const T1 = 3.33, T2 = 1.12, T3 = 2.80;
@@ -597,8 +644,6 @@ cat <<'EOF' > "$MORPH_DIR/index.html"
 
     const revShapeStart = SPIN_START + T1 + T2; // 5.18s
     const MORPH_OUT = 2.90;
-
-    tl.fromTo(textAnim, { uOut: 0 }, { uOut: 1, duration: Math.min(2.10, CFG.inDur), ease: CFG.ease, immediateRender: false }, revShapeStart);
 
     tl.fromTo("#top-dark",  { attr: { d: SHAPES.topDarkHand } },  { attr: { d: SHAPES.topDarkOrig },  duration: MORPH_OUT, ease: "sine.inOut", immediateRender: false }, revShapeStart);
     tl.fromTo("#top-light", { attr: { d: SHAPES.topLightHand } }, { attr: { d: SHAPES.topLightOrig }, duration: MORPH_OUT, ease: "sine.inOut", immediateRender: false }, revShapeStart);
@@ -625,7 +670,7 @@ cat <<'EOF' > "$MORPH_DIR/index.html"
       if (typeof renderer.compileAsync === "function") {
         try { await renderer.compileAsync(scene, camera); } catch (_) {}
       }
-      for (const u of [0.18, 0.55, 0.88]) {
+      for (const u of [0.15, 0.50, 0.70, 0.90]) {
         updateTextStyle(u);
       }
       updateTextStyle();
@@ -648,7 +693,7 @@ cat <<'EOF' > "$MORPH_DIR/index.html"
 </html>
 EOF
 
-# --- PROJE 2: dualboot_ketra.mp4 (9.49s — Optik Üstel Zoom + Sine.inOut + 2x WebGL Supersampling) ---
+# --- PROJE 2: dualboot_ketra.mp4 (9.49s — Dual Boot TCL Menüsü -> Optik Üstel Zoom + Konik Halka 3D) ---
 cat <<'EOF' > "$KETRA_DIR/index.html"
 <!doctype html>
 <html lang="tr">
@@ -677,13 +722,15 @@ cat <<'EOF' > "$KETRA_DIR/index.html"
     #root { position: relative; width: 100%; height: 100%; overflow: hidden; background: #000000; font-family: "Lexend", sans-serif; }
     .clip { position: absolute; inset: 0; width: 240px; height: 240px; }
     #scene-3d { position: relative; width: 240px; height: 240px; background: #000000; }
-    #gl-3d { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
-    #logo-wrap { position: absolute; inset: 0; width: 240px; height: 240px; pointer-events: none; z-index: 2; transform-origin: 120px 114px; }
-    #logo-svg { position: absolute; inset: 0; width: 240px; height: 240px; pointer-events: none; }
-    #ketra-menu-row { position: absolute; top: 76px; left: 104px; height: 20px; display: flex; align-items: center; gap: 5px; pointer-events: none; z-index: 4; filter: blur(0px); }
+    #gl-3d { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; filter: blur(0px); }
+    #logo-wrap, #logo-front-wrap { position: absolute; inset: 0; width: 240px; height: 240px; pointer-events: none; transform-origin: 120px 114px; }
+    #logo-wrap { z-index: 2; }
+    #logo-front-wrap { z-index: 4; }
+    #logo-svg, #logo-front-svg { position: absolute; inset: 0; width: 240px; height: 240px; pointer-events: none; }
+    #ketra-menu-row { position: absolute; top: 76px; left: 104px; height: 20px; display: flex; align-items: center; gap: 5px; pointer-events: none; z-index: 6; filter: blur(0px); }
     #ketra-menu-word { font-family: "Lexend", sans-serif; font-weight: 700; font-size: 12px; line-height: 1; color: #ffffff; }
     #ketra-menu-ver { font-family: "Lexend", sans-serif; font-weight: 700; font-size: 12px; line-height: 1; color: #ffffff; }
-    #row-tcl { position: absolute; top: 138px; left: 0; width: 240px; height: 20px; display: flex; align-items: center; justify-content: center; gap: 8px; pointer-events: none; z-index: 4; transform-origin: center center; filter: blur(0px); }
+    #row-tcl { position: absolute; top: 138px; left: 0; width: 240px; height: 20px; display: flex; align-items: center; justify-content: center; gap: 8px; pointer-events: none; z-index: 6; transform-origin: center center; filter: blur(0px); }
     #tcl-label { width: 82px; font-family: "Lexend", sans-serif; font-weight: 700; font-size: 12px; line-height: 1; color: #e5e7eb; white-space: nowrap; }
   </style>
 </head>
@@ -701,6 +748,11 @@ cat <<'EOF' > "$KETRA_DIR/index.html"
               <path id="rb-dark" d="M 136.2,98.0 L 186.4,127.0 L 194.5,157.0 L 164.4,165.1 L 114.2,136.1 Z" fill="#008CAA" />
               <path id="rb-light" d="M 138.4,106.2 L 180.8,130.7 L 189.3,154.0 L 164.8,158.3 L 122.4,133.8 Z" fill="#82E9FF" />
             </g>
+          </svg>
+        </div>
+
+        <div id="logo-front-wrap">
+          <svg id="logo-front-svg" viewBox="0 0 240 240" width="240" height="240">
             <g id="hand-top-group">
               <path id="top-dark" d="M 98.0,100.0 L 98.0,60.0 L 120.0,38.0 L 142.0,60.0 L 142.0,100.0 Z" fill="#8C0020" />
               <path id="top-light" d="M 104.0,94.0 L 104.0,63.0 L 120.0,44.0 L 136.0,63.0 L 136.0,94.0 Z" fill="#FF0055" />
@@ -750,27 +802,47 @@ cat <<'EOF' > "$KETRA_DIR/index.html"
       rbLightHand:  "M 133.65,118.36 L 181.07,145.74 L 182.19,149.90 L 178.02,151.02 L 130.60,123.64 Z"
     };
 
-    // #1 — Yakın 3D Alt Yay (Süreklilik için sine.inOut eğrisi)
+    // Sabitlenmiş 3D Alt Yay (Konik Halka)
     const CFG = {
       mode: "orbit3d",
       startY: 114,
-      startZ: -38,
+      startZ: -48,
       endZ: 16,
       rx0: -92,
       ry0: 0,
       rz0: 0,
-      perspD: 100,
+      perspD: 195,
       sc0: 1.00,
       inStart: 0.80,
       inDur: 1.95,
       blur0: 0,
       ls0: -0.01,
-      depth3d: 4.6,
-      ease: "sine.inOut"
+      depth3d: 0.0,
+      ease: "power1.inOut",
+      rxRing: 96,
+      rzRing: 86,
+      dropY: 23,
+      ringY: 150,
+      coneTiltDeg: -20,
+      arcSpanDeg: 68,
+      centerFlat: 0,
+      centerTight: 0,
+      slowK: 0.14,
+      textScale: 0.91,
+      charSpread: -0.24,
+      textDur: 6.05,
+      textDepth3d: 1.4,
+      emissiveInt: 0.85,
+      fadeWin: 1,
+      backBlur: 5.8,
+      textColor: "#ffffff",
+      sideColor: "#616161",
+      crystalLayer: "auto"
     };
 
     const scene3d = document.getElementById("scene-3d");
     const logoWrap = document.getElementById("logo-wrap");
+    const logoFrontWrap = document.getElementById("logo-front-wrap");
     const glCanvas = document.createElement("canvas");
     glCanvas.id = "gl-3d";
     scene3d.prepend(glCanvas);
@@ -810,19 +882,19 @@ cat <<'EOF' > "$KETRA_DIR/index.html"
 
     const frontMat = new THREE.MeshPhysicalMaterial({
       color: 0xffffff,
-      emissive: 0xdbe3ef,
-      emissiveIntensity: 0.35,
+      emissive: 0xffffff,
+      emissiveIntensity: 0.85,
       roughness: 0.18,
-      metalness: 0.06,
-      clearcoat: 0.35,
-      clearcoatRoughness: 0.16
+      metalness: 0.04,
+      side: THREE.DoubleSide
     });
     const sideMat = new THREE.MeshStandardMaterial({
-      color: 0xa8b4c8,
-      emissive: 0x3b475c,
+      color: 0x616161,
+      emissive: 0x616161,
       emissiveIntensity: 0.42,
-      roughness: 0.22,
-      metalness: 0.48
+      roughness: 0.20,
+      metalness: 0.42,
+      side: THREE.DoubleSide
     });
 
     const textGroup = new THREE.Group();
@@ -833,12 +905,11 @@ cat <<'EOF' > "$KETRA_DIR/index.html"
     const charEntries = [];
     let threeReady = false;
     let baseTextWidth = 86;
-    const BASE_GEO_DEPTH = 3.2;
 
     async function loadLexendFont() {
       const ttfLoader = new TTFLoader();
       try {
-        const data = await ttfLoader.loadAsync("./assets/fonts/Lexend-ExtraBold.ttf");
+        const data = await ttfLoader.loadAsync("./assets/fonts/Lexend-Bold.ttf");
         return new Font(data);
       } catch (_) {
         const fl = new FontLoader();
@@ -848,8 +919,6 @@ cat <<'EOF' > "$KETRA_DIR/index.html"
 
     function build3DTextMeshes(font) {
       const BUILD_SIZE = 10.0;
-      const BEVEL_T = 0.54;
-      const BEVEL_S = 0.30;
       const scaleFactor = BUILD_SIZE / font.data.resolution;
       const chars = "KetraWOS 1".split("");
       let cursorX = 0;
@@ -866,14 +935,14 @@ cat <<'EOF' > "$KETRA_DIR/index.html"
         const geo = new TextGeometry(ch, {
           font: font,
           size: BUILD_SIZE,
-          depth: BASE_GEO_DEPTH,
+          depth: 1.0,
           curveSegments: 14,
           bevelEnabled: true,
-          bevelThickness: BEVEL_T,
-          bevelSize: BEVEL_S,
-          bevelSegments: 6
+          bevelThickness: 0.14,
+          bevelSize: 0.02,
+          bevelSegments: 4
         });
-        geo.translate(0, 0, -(BASE_GEO_DEPTH + BEVEL_T));
+        geo.translate(0, 0, -0.57);
         geo.computeBoundingBox();
         const bb = geo.boundingBox;
 
@@ -909,36 +978,6 @@ cat <<'EOF' > "$KETRA_DIR/index.html"
       updateTextStyle();
     }
 
-    function evalOrbitWaypoints(u) {
-      const D = CFG.perspD;
-      const endY = 114 + (211 - 114) * ((D - CFG.endZ) / D);
-      const wps = [
-        [0.00, CFG.startY, CFG.startZ, CFG.rx0, CFG.ry0, CFG.rz0, CFG.sc0],
-        [0.25, CFG.startY + (endY - CFG.startY) * 0.46, CFG.startZ * 0.72 + CFG.endZ * 0.12, CFG.rx0 * 0.61, CFG.ry0 * 0.70, CFG.rz0 * 0.70, CFG.sc0 + (1 - CFG.sc0) * 0.35],
-        [0.50, CFG.startY + (endY - CFG.startY) * 0.78, CFG.startZ * 0.25 + CFG.endZ * 0.45, CFG.rx0 * 0.30, CFG.ry0 * 0.38, CFG.rz0 * 0.38, CFG.sc0 + (1 - CFG.sc0) * 0.70],
-        [0.75, CFG.startY + (endY - CFG.startY) * 0.92, CFG.endZ * 0.65, CFG.rx0 * 0.16, CFG.ry0 * 0.16, CFG.rz0 * 0.16, CFG.sc0 + (1 - CFG.sc0) * 0.90],
-        [1.00, endY, CFG.endZ, 0, 0, 0, 1.00]
-      ];
-      const clamped = Math.max(0, Math.min(1, u));
-      for (let i = 0; i < wps.length - 1; i++) {
-        const w1 = wps[i], w2 = wps[i + 1];
-        if (clamped <= w2[0] || i === wps.length - 2) {
-          const span = w2[0] - w1[0];
-          const t = span > 0 ? (clamped - w1[0]) / span : 0;
-          const w0 = wps[Math.max(0, i - 1)];
-          const w3 = wps[Math.min(wps.length - 1, i + 2)];
-          const t2 = t * t, t3 = t2 * t;
-          const out = [0, 0, 0, 0, 0, 0];
-          for (let k = 1; k <= 6; k++) {
-            const p0 = w0[k], p1 = w1[k], p2 = w2[k], p3 = w3[k];
-            out[k - 1] = 0.5 * ((2 * p1) + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (-p0 + 3 * p1 - 3 * p2 + p3) * t3);
-          }
-          return out;
-        }
-      }
-      return [endY, CFG.endZ, 0, 0, 0, 1];
-    }
-
     const introAnim = { uPos: 0, uScale: 0 };
     const textAnim  = { uIn: 0, uOut: 0 };
 
@@ -946,7 +985,9 @@ cat <<'EOF' > "$KETRA_DIR/index.html"
       const x = -45 * (1 - introAnim.uPos);
       const y = -25 * (1 - introAnim.uPos);
       const sc = 0.29 * Math.pow(1 / 0.29, introAnim.uScale);
-      logoWrap.style.transform = `translate(${x.toFixed(3)}px, ${y.toFixed(3)}px) scale(${sc.toFixed(5)})`;
+      const tf = `translate(${x.toFixed(3)}px, ${y.toFixed(3)}px) scale(${sc.toFixed(5)})`;
+      logoWrap.style.transform = tf;
+      logoFrontWrap.style.transform = tf;
     }
 
     function updateTextStyle(uOverride = null) {
@@ -960,42 +1001,92 @@ cat <<'EOF' > "$KETRA_DIR/index.html"
 
       const n = charEntries.length;
       const mid = (n - 1) / 2;
-      const ls = Math.abs(CFG.ls0 - (-0.01)) > 0.005 ? CFG.ls0 * (1 - u) : 0;
-      const lsSpread = ls * 13.0;
 
-      const settleRaw = Math.max(0, Math.min(1, (u - 0.62) / 0.38));
-      const settleEase = settleRaw * settleRaw * (3 - 2 * settleRaw);
-      const activeDepth = CFG.depth3d * (1 - 0.66 * settleEase);
-      const zScale = Math.max(0.02, activeDepth * invP / (BASE_GEO_DEPTH + 1.08));
-
-      charEntries.forEach((c, i) => {
-        c.mesh.position.set(c.baseX + (i - mid) * lsSpread, c.baseY, 0);
-        c.mesh.rotation.set(0, 0, 0);
-        c.mesh.scale.set(1, 1, zScale);
+      const zDepthScale = Math.max(0.001, CFG.textDepth3d);
+      const isFlat = CFG.textDepth3d <= 0.02;
+      charEntries.forEach((c) => {
+        c.mesh.scale.set(1, 1, zDepthScale);
+        c.mFront.color.set(CFG.textColor);
+        c.mFront.emissive.set(CFG.textColor);
+        c.mFront.emissiveIntensity = isFlat ? 1.0 : CFG.emissiveInt;
+        if (c.mSide) {
+          c.mSide.color.set(isFlat ? CFG.textColor : CFG.sideColor);
+          c.mSide.emissive.set(isFlat ? CFG.textColor : CFG.sideColor);
+          c.mSide.emissiveIntensity = isFlat ? 1.0 : 0.65;
+        }
         c.mesh.visible = true;
       });
 
-      const [yc, zc, rx, ry, rz, sc] = evalOrbitWaypoints(u);
-      const opRaw = Math.max(0, Math.min(1, (u - 0.10) / 0.18));
+      const R = CFG.rxRing;
+      const Rz = R * (CFG.rzRing / 100.0);
+      const rxLocal = R / normScale;
+      const rzLocal = Rz / normScale;
+      const ringTiltRad = THREE.MathUtils.degToRad(CFG.dropY);
+
+      const d = 2.0 * u - 1.0;
+      const k = CFG.slowK;
+      const p = 0.5 + 0.5 * (k * d + (1.0 - k) * d * d * d);
+      const orbit = -Math.PI + 2.0 * Math.PI * p;
+
+      const centerFactor = Math.exp(-Math.pow(orbit / 0.65, 2));
+      const baseArc = THREE.MathUtils.degToRad(CFG.arcSpanDeg);
+      const arcSpan = baseArc * (1.0 - (CFG.centerTight / 100.0) * centerFactor);
+      const baseTilt = THREE.MathUtils.degToRad(CFG.coneTiltDeg);
+      const coneTilt = baseTilt * (1.0 - (CFG.centerFlat / 100.0) * centerFactor);
+      const rotScale = 1.0 - 0.50 * (CFG.centerFlat / 100.0) * centerFactor;
+
+      const yc = CFG.ringY - 2.0 * centerFactor;
+      const xc = 0;
+      const zc = 0;
+      const rx = -CFG.dropY;
+      const sc = CFG.textScale;
+
+      const zDepthCheck = Rz * Math.cos(orbit) * Math.cos(ringTiltRad);
+
+      const fw = Math.max(0.01, CFG.fadeWin / 100.0);
+      const opIn = Math.max(0, Math.min(1, u / fw));
+      const opOut = Math.max(0, Math.min(1, (1.0 - u) / fw));
+      const opRaw = u <= 0.001 || u >= 0.999 ? 0 : Math.min(opIn, opOut);
       const op = opRaw * opRaw * (3 - 2 * opRaw);
+
+      charEntries.forEach((c, i) => {
+        const frac = n > 1 ? (c.baseX / (baseTextWidth * 0.5)) : 0;
+        const extra = (i - mid) * CFG.charSpread * 0.08;
+        const angle = orbit + frac * (arcSpan * 0.5) + extra;
+
+        const px = rxLocal * Math.sin(angle);
+        const pz = rzLocal * Math.cos(angle);
+        const py = c.baseY;
+
+        c.mesh.position.set(px, py, pz);
+        c.mesh.rotation.set(coneTilt, angle * rotScale, 0, "YXZ");
+      });
 
       const tr = op < 0.995;
       charEntries.forEach((c) => {
         c.mFront.transparent = tr; c.mFront.depthWrite = !tr; c.mFront.opacity = op;
-        c.mSide.transparent  = tr; c.mSide.depthWrite  = !tr; c.mSide.opacity  = op;
+        if (c.mSide) { c.mSide.transparent = tr; c.mSide.depthWrite = !tr; c.mSide.opacity = op; }
       });
 
+      let blurPx = 0;
+      if (CFG.backBlur > 0 && zDepthCheck < 0) {
+        const backFrac = Math.min(1, -zDepthCheck / Math.max(1, CFG.rxRing * 0.85));
+        blurPx += backFrac * CFG.backBlur;
+      }
+      glCanvas.style.filter = blurPx > 0.05 ? `blur(${blurPx.toFixed(2)}px)` : "blur(0px)";
+
       textGroup.visible = op > 0.005;
-      textGroup.position.set(0, -(yc - 114), zc);
-      textGroup.rotation.set(
-        THREE.MathUtils.degToRad(-rx),
-        THREE.MathUtils.degToRad(ry),
-        THREE.MathUtils.degToRad(-rz),
-        "XYZ"
-      );
+      textGroup.position.set(xc, -(yc - 114), zc);
+      textGroup.rotation.set(THREE.MathUtils.degToRad(-rx), 0, 0, "XYZ");
       textGroup.scale.set(sc, sc, sc);
 
-      glCanvas.style.zIndex = zc < 0 ? "1" : "3";
+      if (zDepthCheck < 0) {
+        glCanvas.style.zIndex = "1";
+      } else if (u > 0.55 || textAnim.uOut > 0) {
+        glCanvas.style.zIndex = "3";
+      } else {
+        glCanvas.style.zIndex = "5";
+      }
       renderer.render(scene, camera);
     }
 
@@ -1021,7 +1112,7 @@ cat <<'EOF' > "$KETRA_DIR/index.html"
       0.12
     );
 
-    // Ana KetraWOS logosu optik üstel büyüme + sine.inOut ile sarsıntısız merkeze gelir
+    // Ana KetraWOS logosu (arka + ön katman birlikte) optik üstel büyüme + sine.inOut ile sarsıntısız merkeze gelir
     tl.fromTo(introAnim, { uPos: 0 },   { uPos: 1,   duration: 0.94, ease: "sine.inOut" }, 0.22);
     tl.fromTo(introAnim, { uScale: 0 }, { uScale: 1, duration: 1.08, ease: "sine.inOut" }, 0.22);
 
@@ -1037,7 +1128,7 @@ cat <<'EOF' > "$KETRA_DIR/index.html"
     tl.fromTo("#center-dot-outer", { attr: { r: 34.6 } }, { attr: { r: 17.42 }, duration: MORPH_IN, ease: "sine.inOut" }, T + 0);
     tl.fromTo("#center-dot-inner", { attr: { r: 28.4 } }, { attr: { r: 14.18 }, duration: MORPH_IN, ease: "sine.inOut" }, T + 0);
 
-    tl.fromTo(textAnim, { uIn: 0 }, { uIn: 1, duration: CFG.inDur, ease: CFG.ease }, T + CFG.inStart);
+    tl.fromTo(textAnim, { uIn: 0 }, { uIn: 1, duration: CFG.textDur, ease: "none" }, T + CFG.inStart);
 
     const SPIN_START = 0.73;
     const T1 = 3.33, T2 = 1.12, T3 = 2.80;
@@ -1059,8 +1150,6 @@ cat <<'EOF' > "$KETRA_DIR/index.html"
 
     const revShapeStart = T + SPIN_START + T1 + T2; // T + 5.18s
     const MORPH_OUT = 2.90;
-
-    tl.fromTo(textAnim, { uOut: 0 }, { uOut: 1, duration: Math.min(2.10, CFG.inDur), ease: CFG.ease, immediateRender: false }, revShapeStart);
 
     tl.fromTo("#top-dark",  { attr: { d: SHAPES.topDarkHand } },  { attr: { d: SHAPES.topDarkOrig },  duration: MORPH_OUT, ease: "sine.inOut", immediateRender: false }, revShapeStart);
     tl.fromTo("#top-light", { attr: { d: SHAPES.topLightHand } }, { attr: { d: SHAPES.topLightOrig }, duration: MORPH_OUT, ease: "sine.inOut", immediateRender: false }, revShapeStart);
@@ -1087,7 +1176,7 @@ cat <<'EOF' > "$KETRA_DIR/index.html"
       if (typeof renderer.compileAsync === "function") {
         try { await renderer.compileAsync(scene, camera); } catch (_) {}
       }
-      for (const u of [0.18, 0.55, 0.88]) {
+      for (const u of [0.15, 0.50, 0.70, 0.90]) {
         updateTextStyle(u);
       }
       updateFrame();
